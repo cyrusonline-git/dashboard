@@ -245,7 +245,21 @@ class VoorraadController extends Controller
             if ($rest > 0) {   // valt buiten de berekening: als nog te regelen tonen
                 $verdeling['aanvragen'] = ($verdeling['aanvragen'] ?? 0) + $rest;
             }
-            $perContract[(string) $l['contract_number']][] = $l + ['verdeling' => $verdeling, 'advies' => $potjes[$sub]['advies'] ?? []];
+            // Bij welk depot het "aan te vragen"-deel kan: het advies per subgroep, ook op volgorde van leverdatum verdeeld
+            $bij = [];
+            $teVragen = $verdeling['aanvragen'] ?? 0;
+            foreach ($potjes[$sub]['advies'] ?? [] as $depot => $n) {
+                if ($teVragen <= 0) {
+                    break;
+                }
+                $neem = min($teVragen, (int) $n);
+                if ($neem > 0) {
+                    $bij[(string) $depot] = $neem;
+                    $potjes[$sub]['advies'][$depot] -= $neem;
+                    $teVragen -= $neem;
+                }
+            }
+            $perContract[(string) $l['contract_number']][] = $l + ['verdeling' => $verdeling, 'aanvragen_bij' => $bij];
         }
 
         $vandaag = now()->startOfDay();

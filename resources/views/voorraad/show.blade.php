@@ -130,16 +130,20 @@
                                 <table class="table table-sm align-middle mb-0 mt-2">
                                     <tbody>
                                     @foreach($pc['regels'] as $l)
-                                        @php
-                                            $adviesTekst = $l['advies'] ? 'Advies: '.collect($l['advies'])->map(fn ($x, $d) => ($depots[$d]['naam'] ?? $d).' '.$x)->implode(', ') : '';
-                                        @endphp
                                         <tr>
                                             <td style="width:45%"><code>{{ $l['subgroep'] }}</code> {{ $l['omschrijving'] }}</td>
                                             <td class="text-end fw-semibold text-nowrap" style="width:4.5rem">{{ $l['nodig'] }}×</td>
                                             <td class="text-nowrap small text-muted" style="width:6.5rem">{{ $l['leverdatum'] && $l['leverdatum'] !== $pc['leverdatum'] ? dmy($l['leverdatum']) : '' }}</td>
                                             <td>
                                                 @foreach($l['verdeling'] as $soort => $n)
-                                                    <span class="pc-deel {{ $deelLabel[$soort][0] }}" title="{{ $soort === 'aanvragen' ? $adviesTekst : '' }}">{{ $n }} {{ $deelLabel[$soort][1] }}</span>
+                                                    <span class="pc-deel {{ $deelLabel[$soort][0] }}">{{ $n }} {{ $deelLabel[$soort][1] }}</span>
+                                                    @if($soort === 'aanvragen' && !empty($l['aanvragen_bij']))
+                                                        <span class="small text-nowrap me-1">bij
+                                                            @foreach($l['aanvragen_bij'] as $d => $x)
+                                                                <a href="{{ route('voorraad.nieuw', [$nr, $d]) }}?{{ http_build_query($opties) }}" class="badge bg-light text-dark border text-decoration-none" title="Aanvraag maken bij {{ $depots[$d]['naam'] ?? 'depot '.$d }}">{{ $depots[$d]['naam'] ?? $d }}: {{ $x }}</a>
+                                                            @endforeach
+                                                        </span>
+                                                    @endif
                                                 @endforeach
                                             </td>
                                         </tr>
