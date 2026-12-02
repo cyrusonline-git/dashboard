@@ -57,9 +57,109 @@
         <span class="ms-auto">Vloot: {{ !empty($c['stand']['vloot']) ? \Carbon\Carbon::parse($c['stand']['vloot'])->format('d-m H:i') : '—' }} · 3.4: {{ !empty($c['stand']['contractregels']) ? \Carbon\Carbon::parse($c['stand']['contractregels'])->format('d-m H:i') : '—' }} · 8.A: {{ !empty($c['stand']['toegekend']) ? \Carbon\Carbon::parse($c['stand']['toegekend'])->format('d-m H:i') : '—' }}</span>
     </form>
 
+    {{-- Project: per contract, op volgorde van leverdatum (Wim 02-12-2026) --}}
+    @if(!empty($perContract))
+    @php
+        $statusLabel = [
+            'tekort' => ['danger', 'bi-x-octagon', 'tekort'],
+            'aanvragen' => ['warning', 'bi-envelope', 'nog aanvragen'],
+            'wacht' => ['info', 'bi-hourglass-split', 'wacht op reactie'],
+            'geregeld' => ['success', 'bi-check-circle', 'geregeld'],
+            'toegekend' => ['secondary', 'bi-check2-all', 'alles toegekend'],
+        ];
+        $deelLabel = [
+            'eigen' => ['pc-eigen', 'uit eigen depot'],
+            'toegezegd' => ['pc-toegezegd', 'toegezegd'],
+            'wacht' => ['pc-wacht', 'wacht op reactie'],
+            'aanvragen' => ['pc-aanvragen', 'aan te vragen'],
+            'tekort' => ['pc-tekort', 'nergens beschikbaar'],
+        ];
+    @endphp
+    <style>
+        .pc-contract { border-left: 4px solid #cfd8dc; }
+        .pc-contract.st-tekort { border-left-color: #c62828; }
+        .pc-contract.st-aanvragen { border-left-color: #ef6c00; }
+        .pc-contract.st-wacht { border-left-color: #0288d1; }
+        .pc-contract.st-geregeld { border-left-color: #2e7d32; }
+        .pc-datum { min-width: 7.5rem; }
+        .pc-datum .dag { font-size: 1.05rem; font-weight: 700; line-height: 1.1; }
+        .pc-datum .rel { font-size: .78rem; }
+        .pc-deel { display: inline-block; font-size: .75rem; font-weight: 600; padding: .1rem .45rem; border-radius: 999px; margin: 0 .2rem .15rem 0; white-space: nowrap; }
+        .pc-eigen { background: #e8f5e9; color: #1b5e20; }
+        .pc-toegezegd { background: #e0f2f1; color: #00695c; }
+        .pc-wacht { background: #e1f5fe; color: #01579b; }
+        .pc-aanvragen { background: #fff3e0; color: #b45309; }
+        .pc-tekort { background: #ffebee; color: #b71c1c; }
+        .pc-te-laat { color: #c62828; font-weight: 600; }
+    </style>
+    <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span><i class="bi bi-calendar3 me-2 text-boels"></i>Per contract <span class="text-muted fw-normal small">op volgorde van leverdatum. De voorraad gaat eerst naar wat het eerst geleverd moet worden.</span></span>
+            <span class="small">
+                @foreach($deelLabel as [$kl, $txt])
+                    <span class="pc-deel {{ $kl }}">{{ $txt }}</span>
+                @endforeach
+            </span>
+        </div>
+        <div class="list-group list-group-flush">
+            @foreach($perContract as $pc)
+                @php
+                    $st = $statusLabel[$pc['status']];
+                    $stAantal = $pc['status'] === 'tekort' ? ': '.$pc['tekort'].' st' : ($pc['status'] === 'aanvragen' ? ': '.$pc['aanvragen'].' st' : '');
+                @endphp
+                <div class="list-group-item pc-contract st-{{ $pc['status'] }} py-3">
+                    <div class="d-flex flex-wrap gap-3 align-items-start">
+                        <div class="pc-datum">
+                            <div class="dag">{{ $pc['leverdatum'] ? dmy($pc['leverdatum']) : '—' }}</div>
+                            <div class="rel {{ ($pc['dagen'] ?? 1) < 0 ? 'pc-te-laat' : 'text-muted' }}">{{ $pc['wanneer'] }}</div>
+                        </div>
+                        <div class="flex-grow-1" style="min-width:16rem">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <a href="{{ route('voorraad.show', $pc['contract_number']) }}" class="fw-bold text-decoration-none" title="Voorraadcheck van alleen dit contract">{{ $pc['contract_number'] }}</a>
+                                @if($pc['is_offerte'])
+                                    <span class="soort-badge soort-offerte">offerte</span>
+                                @endif
+                                <span class="badge bg-{{ $st[0] }} {{ in_array($st[0], ['warning', 'info']) ? 'text-dark' : '' }}"><i class="bi {{ $st[1] }} me-1"></i>{{ $st[2] }}{{ $stAantal }}</span>
+                                @if($pc['gepickt'])
+                                    <span class="small text-muted">{{ $pc['gepickt'] }}</span>
+                                @endif
+                                <a href="{{ route('planning.show', $pc['contract_number']) }}" class="small ms-auto text-decoration-none"><i class="bi bi-truck me-1"></i>orderdetail</a>
+                            </div>
+                            <div class="small text-muted">{{ trim(($pc['klant'] ?? '').($pc['aflevering'] ? ' · '.$pc['aflevering'] : '')) }}</div>
+                            @if($pc['regels'])
+                                <table class="table table-sm align-middle mb-0 mt-2">
+                                    <tbody>
+                                    @foreach($pc['regels'] as $l)
+                                        @php
+                                            $adviesTekst = $l['advies'] ? 'Advies: '.collect($l['advies'])->map(fn ($x, $d) => ($depots[$d]['naam'] ?? $d).' '.$x)->implode(', ') : '';
+                                        @endphp
+                                        <tr>
+                                            <td style="width:45%"><code>{{ $l['subgroep'] }}</code> {{ $l['omschrijving'] }}</td>
+                                            <td class="text-end fw-semibold text-nowrap" style="width:4.5rem">{{ $l['nodig'] }}×</td>
+                                            <td class="text-nowrap small text-muted" style="width:6.5rem">{{ $l['leverdatum'] && $l['leverdatum'] !== $pc['leverdatum'] ? dmy($l['leverdatum']) : '' }}</td>
+                                            <td>
+                                                @foreach($l['verdeling'] as $soort => $n)
+                                                    <span class="pc-deel {{ $deelLabel[$soort][0] }}" title="{{ $soort === 'aanvragen' ? $adviesTekst : '' }}">{{ $n }} {{ $deelLabel[$soort][1] }}</span>
+                                                @endforeach
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                    </tbody>
+                                </table>
+                            @else
+                                <div class="small text-muted mt-1"><i class="bi bi-check2-all me-1"></i>Alle huurregels van dit contract zijn al toegekend of geleverd.</div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+    @endif
+
     {{-- Order compleet? per subgroep --}}
     <div class="card mb-3">
-        <div class="card-header"><i class="bi bi-clipboard-check me-2 text-boels"></i>Order compleet? <span class="text-muted fw-normal small">per subgroep, alleen regels die nog niet toegekend zijn</span></div>
+        <div class="card-header"><i class="bi bi-clipboard-check me-2 text-boels"></i>{{ !empty($perContract) ? 'Totaal per subgroep' : 'Order compleet?' }} <span class="text-muted fw-normal small">{{ !empty($perContract) ? 'alle contracten van het project samen; hier en hieronder maak je de aanvragen' : 'per subgroep, alleen regels die nog niet toegekend zijn' }}</span></div>
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
                 <thead><tr><th>Subgroep</th><th class="text-end">Nodig</th><th>{{ $eigenNaam }}</th><th class="text-end">Uit eigen</th><th class="text-end">Toegezegd</th><th class="text-end">Wacht</th><th class="text-end">Nog te regelen</th><th>Advies: aanvragen bij</th></tr></thead>

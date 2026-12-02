@@ -81,6 +81,7 @@ class VoorraadController extends Controller
             'nr' => $nr,
             'c' => $check,
             'rijen' => $rijen,
+            'perContract' => $this->perContract($check, $rijen),
             'perDepot' => $perDepot,
             'aanvragen' => $aanvragen,
             'opties' => $opties,
@@ -197,6 +198,90 @@ class VoorraadController extends Controller
         return redirect()->route('voorraad.show', $nr)->with($a->status === 'mislukt' ? 'fout' : 'ok', $a->status === 'mislukt'
             ? 'Aanvraag opgeslagen, maar de mail kon niet worden verstuurd: '.$a->fout
             : 'Aanvraag verstuurd naar '.($a->depot_naam ?? 'depot '.$depot).' ('.$a->aan_email.'). Je krijgt een mail zodra zij reageren.');
+    }
+
+    /**
+     * Project: per contract, op volgorde van leverdatum (Wim 02-12-2026). Per subgroep gaat wat er geregeld is eerst
+     * naar het contract dat het eerst geleverd moet worden: uit eigen depot → toegezegd → wacht op reactie →
+     * aan te vragen → nergens beschikbaar. Zo zie je waar het als eerste knelt. Leeg bij een los contract.
+     */
+    private function perContract(array $check, \Illuminate\Support\Collection $rijen): array
+    {
+        if (($check['soort'] ?? '') !== 'project' || empty($check['gevonden']) || ! array_key_exists('contract_regels', $check)) {
+            return [];
+        }
+        $regels = collect($check['contract_regels'] ?? []);
+        $kop = collect($check['kop'] ?? [])->keyBy('contract_number');
+        $orders = $check['orders'] ?? [];
+
+        // Potjes per subgroep
+        $potjes = [];
+        foreach ($rijen as $r) {
+            $nog = (int) $r['nog_te_regelen'];
+            $tekort = max(0, min((int) $r['tekort'], $nog));
+            $potjes[(string) $r['subgroep']] = [
+                'eigen' => (int) $r['uit_eigen'],
+                'toegezegd' => (int) $r['toegezegd'],
+                'wacht' => (int) $r['wacht'],
+                'aanvragen' => max(0, $nog - $tekort),
+                'tekort' => $tekort,
+                'advies' => $nog > 0 ? ($r['advies'] ?? []) : [],
+            ];
+        }
+
+        $perContract = [];
+        foreach ($regels as $l) {   // al gesorteerd op leverdatum (CORE)
+            $sub = (string) $l['subgroep'];
+            $rest = (int) $l['nodig'];
+            $verdeling = [];
+            foreach (['eigen', 'toegezegd', 'wacht', 'aanvragen', 'tekort'] as $soort) {
+                $neem = min($rest, $potjes[$sub][$soort] ?? 0);
+                if ($neem > 0) {
+                    $verdeling[$soort] = $neem;
+                    $potjes[$sub][$soort] -= $neem;
+                    $rest -= $neem;
+                }
+            }
+            if ($rest > 0) {   // valt buiten de berekening: als nog te regelen tonen
+                $verdeling['aanvragen'] = ($verdeling['aanvragen'] ?? 0) + $rest;
+            }
+            $perContract[(string) $l['contract_number']][] = $l + ['verdeling' => $verdeling, 'advies' => $potjes[$sub]['advies'] ?? []];
+        }
+
+        $vandaag = now()->startOfDay();
+        $uit = [];
+        foreach ($kop as $c => $k) {
+            $c = (string) $c;
+            $rg = $perContract[$c] ?? [];
+            $som = fn (string $soort) => array_sum(array_map(fn ($x) => $x['verdeling'][$soort] ?? 0, $rg));
+            $leverdatum = collect($rg)->pluck('leverdatum')->filter()->min() ?? ($k['leverdatum'] ?? null);
+            $dagen = $leverdatum ? (int) $vandaag->diffInDays(\Carbon\Carbon::parse($leverdatum)->startOfDay(), false) : null;
+            $tekort = $som('tekort');
+            $aanvragen = $som('aanvragen');
+            $wacht = $som('wacht');
+            $o = $orders[$c] ?? null;
+            $uit[] = [
+                'contract_number' => $c,
+                'klant' => $k['customer_name'] ?? null,
+                'aflevering' => $k['aflevering'] ?? null,
+                'is_offerte' => (bool) ($k['is_offerte'] ?? false),
+                'leverdatum' => $leverdatum,
+                'dagen' => $dagen,
+                'wanneer' => $dagen === null ? 'geen leverdatum'
+                    : ($dagen < 0 ? abs($dagen).' dag'.(abs($dagen) === 1 ? '' : 'en').' te laat'
+                    : ($dagen === 0 ? 'vandaag' : ($dagen === 1 ? 'morgen' : 'over '.$dagen.' dagen'))),
+                'gepickt' => $o ? $o['picked'].'/'.$o['total'].' gepickt' : null,
+                'regels' => $rg,
+                'nodig' => array_sum(array_column($rg, 'nodig')),
+                'tekort' => $tekort,
+                'aanvragen' => $aanvragen,
+                'wacht' => $wacht,
+                'status' => ! $rg ? 'toegekend' : ($tekort ? 'tekort' : ($aanvragen ? 'aanvragen' : ($wacht ? 'wacht' : 'geregeld'))),
+            ];
+        }
+        usort($uit, fn ($a, $b) => [$a['leverdatum'] ?? '9999-12-31', $a['contract_number']] <=> [$b['leverdatum'] ?? '9999-12-31', $b['contract_number']]);
+
+        return $uit;
     }
 
     private function opties(Request $request): array
