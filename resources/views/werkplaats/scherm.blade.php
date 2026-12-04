@@ -27,6 +27,7 @@
         #wbBord > section { flex: 1; min-height: 0; display: flex; flex-direction: column; }
         #wbBord .wb-lijst { flex: 1; min-height: 0; overflow: hidden; }
         #wbBord .wb-lijstkop { position: sticky; top: 0; z-index: 2; background: var(--wb-vlak); }
+        .wb-blad { position: fixed; left: 1.4em; bottom: .7em; font-size: .8em; color: var(--wb-tekst-2); font-variant-numeric: tabular-nums; }
         .wb-fout { position: fixed; right: 1em; bottom: .8em; font-size: .8em; color: var(--wb-oranje); display: none; }
     </style>
 </head>
@@ -42,6 +43,7 @@
         <button class="wb-vol" id="wbVol" type="button" title="Volledig scherm" aria-label="Volledig scherm"><i class="bi bi-arrows-fullscreen"></i></button>
     </header>
     <div id="wbBord">@include('werkplaats._bord', ['tv' => true, 'magToewijzen' => false, 'monteurs' => []])</div>
+    <div class="wb-blad" id="wbBlad" aria-live="polite"></div>
     <div class="wb-fout" id="wbFout"><i class="bi bi-wifi-off"></i> verbinding kwijt, laatste stand wordt getoond</div>
 </div>
 <script>
@@ -61,26 +63,29 @@
     });
     document.addEventListener('fullscreenchange', function () { document.body.classList.toggle('vol', !!document.fullscreenElement); });
 
-    // Lange lijsten rustig doorscrollen: 8 s stilstaan bovenaan, dan langzaam naar beneden, onderaan 8 s, terug
-    function scroller(el) {
-        if (!el) return;
-        var pos = 0, wacht = 8000, richting = 1, laatst = performance.now();
-        function stap(t) {
-            if (!el.isConnected) return;   // na verversen vervangen: deze lus stopt
-            var dt = t - laatst; laatst = t;
-            var max = el.scrollHeight - el.clientHeight;
-            if (max > 4 && !stil) {
-                if (wacht > 0) { wacht -= dt; }
-                else if (richting === 1) { pos = Math.min(max, pos + dt * 0.03); if (pos >= max) { wacht = 8000; richting = -1; } }
-                else { pos = 0; wacht = 8000; richting = 1; }
-                el.scrollTop = pos;
-            }
-            requestAnimationFrame(stap);
-        }
-        requestAnimationFrame(stap);
+    // Lange lijsten per bladzijde tonen (Wim 04-12-2026): elke 12 s één scherm verder, aan het eind terug naar boven.
+    // Met setInterval i.p.v. een animatielus: werkt ook als Windows/TV "animaties" heeft uitgezet.
+    var blad = 0, bladTimer = null;
+    function bladzijden() {
+        var el = document.getElementById('wbContracten');
+        var ind = document.getElementById('wbBlad');
+        if (!el) { if (ind) ind.textContent = ''; return; }
+        var kop = el.querySelector('.wb-lijstkop');
+        var stap = Math.max(100, el.clientHeight - (kop ? kop.offsetHeight : 0) - 8);
+        var max = el.scrollHeight - el.clientHeight;
+        var aantal = max > 4 ? Math.ceil(max / stap) + 1 : 1;
+        if (blad >= aantal) blad = 0;
+        el.scrollTo({ top: Math.min(max, blad * stap), behavior: stil ? 'auto' : 'smooth' });
+        if (ind) ind.textContent = aantal > 1 ? 'blad ' + (blad + 1) + ' van ' + aantal : '';
     }
-    function scrollers() { scroller(document.getElementById('wbContracten')); }
+    function scrollers() {
+        blad = 0;
+        bladzijden();
+        if (bladTimer) clearInterval(bladTimer);
+        bladTimer = setInterval(function () { blad++; bladzijden(); }, 12000);
+    }
     scrollers();
+    window.addEventListener('resize', bladzijden);
 
     // Elke 60 s verversen zonder te knipperen; bij een fout blijft de laatste stand staan
     setInterval(function () {
