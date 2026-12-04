@@ -79,7 +79,7 @@
                 <ul class="mb-0 ps-3">
                     <li><strong>Niet toegekend</strong> = huurregels in de 3.4 die nog een groepsboeking zijn (TYPE "Groep", geen machinenummer). Zodra de expeditie pickt, hangt er een machine aan en telt de regel niet meer. Verkoop, brandstof, arbeid, heffingen en wat al geleverd is (WOW) tellen niet mee.</li>
                     <li>Een <strong>projectnummer</strong> (uit de 8.A) geeft alle contracten van het project samen.</li>
-                    <li><strong>Beschikbaar</strong> = status beschikbaar in de vlootvoorraad. Reparatie telt nooit; "in onderhoud" alleen als je dat aanzet.</li>
+                    <li><strong>Beschikbaar</strong> = status beschikbaar in de vlootvoorraad. Reparatie telt nooit. "In onderhoud" in het eigen depot telt standaard mee, vóór aanvragen bij een ander depot (eerst de werkplaats, scheelt transport); uit te zetten op de checkpagina.</li>
                     <li>Niet-toegekende regels van <strong>andere contracten en offertes</strong> binnen de horizon gaan van de voorraad af.</li>
                     <li>Eerst het eigen depot, dan de collega-depots met de meeste beschikbaar.</li>
                 </ul>

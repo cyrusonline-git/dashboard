@@ -54,7 +54,7 @@
             @foreach([7, 14, 21, 28, 42, 60] as $h)<option value="{{ $h }}" @selected((int) $opties['horizon'] === $h)>{{ $h }} dagen</option>@endforeach
         </select>
         <label class="form-check mb-0"><input type="hidden" name="offertes" value="0"><input class="form-check-input" type="checkbox" name="offertes" value="1" @checked($opties['offertes'] === '1') onchange="this.form.submit()"> offertes houden voorraad vast</label>
-        <label class="form-check mb-0"><input type="hidden" name="onderhoud" value="0"><input class="form-check-input" type="checkbox" name="onderhoud" value="1" @checked($opties['onderhoud'] === '1') onchange="this.form.submit()"> "in onderhoud" als tweede keus</label>
+        <label class="form-check mb-0"><input type="hidden" name="onderhoud" value="0"><input class="form-check-input" type="checkbox" name="onderhoud" value="1" @checked($opties['onderhoud'] === '1') onchange="this.form.submit()"> eerst werkplaats: "in onderhoud" vóór aanvragen elders</label>
         <span class="ms-auto">Vloot: {{ !empty($c['stand']['vloot']) ? \Carbon\Carbon::parse($c['stand']['vloot'])->format('d-m H:i') : '—' }} · 3.4: {{ !empty($c['stand']['contractregels']) ? \Carbon\Carbon::parse($c['stand']['contractregels'])->format('d-m H:i') : '—' }} · 8.A: {{ !empty($c['stand']['toegekend']) ? \Carbon\Carbon::parse($c['stand']['toegekend'])->format('d-m H:i') : '—' }}</span>
     </form>
 
@@ -148,7 +148,7 @@
                                                     @endif
                                                 @endforeach
                                                 @if(!empty($l['onderhoud_eigen']))
-                                                    <span class="pc-deel pc-onderhoud" title="{{ $opties['onderhoud'] === '1' ? 'Telt mee als tweede keus, na de beschikbare machines.' : 'Telt nu niet mee in de aantallen. Zet bovenaan &quot;in onderhoud als tweede keus&quot; aan om ze mee te rekenen.' }}"><i class="bi bi-wrench me-1"></i>{{ $l['onderhoud_eigen'] }} in onderhoud bij {{ $eigenNaam }}{{ $opties['onderhoud'] === '1' ? '' : ' (telt niet mee)' }}</span>
+                                                    <span class="pc-deel pc-onderhoud" title="{{ $opties['onderhoud'] === '1' ? 'Telt mee: eerst beschikbaar, dan deze machines (werkplaats nakijken), pas daarna aanvragen bij een ander depot.' : 'Telt nu niet mee in de aantallen. Zet bovenaan &quot;eerst werkplaats&quot; aan om ze mee te rekenen.' }}"><i class="bi bi-wrench me-1"></i>{{ $l['onderhoud_eigen'] }} in onderhoud bij {{ $eigenNaam }}{{ $opties['onderhoud'] === '1' ? '' : ' (telt niet mee)' }}</span>
                                                 @endif
                                             </td>
                                         </tr>

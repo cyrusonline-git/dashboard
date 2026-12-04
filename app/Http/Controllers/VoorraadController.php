@@ -277,7 +277,7 @@ class VoorraadController extends Controller
                 $basis = [$prio, $l['leverdatum'] ?: $pc['leverdatum'], $pc['contract_number'], $pc['klant'], $sub, $l['omschrijving'], (int) $l['nodig'], $uitEigenBeschikbaar, $nodigWp];
                 $kleur = ($pc['dagen'] ?? 99) < 0 ? 'rood' : (($pc['dagen'] ?? 99) <= 3 ? 'geel' : '');
                 foreach ($neem as $m) {
-                    $uit[] = array_merge($basis, [$m['item_number'], $m['status'] ?? $m['status_key'], $m['location'] ?? '', $bij ? 'Alternatief: aanvragen bij '.$bij : '', '']);
+                    $uit[] = array_merge($basis, [$m['item_number'], $m['status'] ?? $m['status_key'], $m['location'] ?? '', $bij ? 'Lukt nakijken niet op tijd? Dan aanvragen bij '.$bij : '', '']);
                     $kleuren[] = $kleur;
                 }
                 if (($tekortWp = $nodigWp - count($neem)) > 0) {
@@ -314,7 +314,7 @@ class VoorraadController extends Controller
                 'aanvragen' => max(0, $nog - $tekort),
                 'tekort' => $tekort,
                 'advies' => $nog > 0 ? ($r['advies'] ?? []) : [],
-                // Onderhoud in het eigen depot (Wim 04-12-2026): telt alleen mee bij "in onderhoud als tweede keus";
+                // Onderhoud in het eigen depot (Wim 04-12-2026): telt mee bij optie "eerst werkplaats" (standaard aan);
                 // uit eigen gaat eerst beschikbaar, dan onderhoud
                 'eigen_uit_onderhoud' => (int) ($r['uit_eigen_onderhoud'] ?? 0),
                 'onderhoud_eigen' => (int) ($r['eigen']['onderhoud'] ?? 0),
@@ -399,7 +399,8 @@ class VoorraadController extends Controller
     {
         return [
             'horizon' => (int) ($request->input('horizon') ?: setting('voorraad_horizon', 21)),
-            'onderhoud' => $request->input('onderhoud', setting('voorraad_onderhoud', '0')) === '1' ? '1' : '0',
+            // Standaard eerst de werkplaats (onderhoud in eigen depot) vóór aanvragen elders: scheelt transport (Wim 04-12-2026)
+            'onderhoud' => $request->input('onderhoud', setting('voorraad_onderhoud', '1')) === '1' ? '1' : '0',
             'offertes' => $request->input('offertes', '1') === '0' ? '0' : '1',
         ];
     }
