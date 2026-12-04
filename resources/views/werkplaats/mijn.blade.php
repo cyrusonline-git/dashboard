@@ -37,15 +37,8 @@
     @forelse($mijn as $s)
         @include('werkplaats._taak', ['s' => $s, 'mijn' => true])
     @empty
-        <div class="wb-leeg-klein">Er is nu niets aan jou toegewezen. Pak hieronder zelf iets op, of vraag de werkplaatschef.</div>
+        <div class="wb-leeg-klein">Er is nu niets aan jou toegewezen. Vraag de werkplaatschef wat je moet nakijken.</div>
     @endforelse
-
-    @if($vrij->isNotEmpty())
-        <h2>Nog niemand op · zelf oppakken</h2>
-        @foreach($vrij as $s)
-            @include('werkplaats._taak', ['s' => $s, 'mijn' => false])
-        @endforeach
-    @endif
 
     @if($klaar->isNotEmpty())
         <h2>Klaar</h2>

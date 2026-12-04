@@ -87,6 +87,11 @@ class CoreAuth
             return redirect()->route('kies-rol');
         }
 
+        // Alleen een werkplaatsrol: uitsluitend het werkplaatsbord en Mijn werk (Wim 04-12-2026)
+        if (\App\Services\Rollen::alleenWerkplaats() && ! $request->routeIs('werkplaats.*', 'kies-rol', 'kies-rol.opslaan', 'geen-toegang')) {
+            return redirect()->route(in_array('werkplaatschef', $rollen, true) ? 'werkplaats.bord' : 'werkplaats.mijn');
+        }
+
         return $next($request);
     }
 }

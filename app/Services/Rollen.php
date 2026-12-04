@@ -42,6 +42,10 @@ class Rollen
     /** Voorraadcheck en vlootmeters: iedereen met een dashboardrol. */
     public static function magVoorraad(): bool
     {
+        if (self::alleenWerkplaats()) {
+            return false;
+        }
+
         return self::heeft(array_keys(config('core.rollen', [])));
     }
 
@@ -55,6 +59,20 @@ class Rollen
     public static function magMinimum(): bool
     {
         return self::heeft(['werkplaats', 'vlootmanager', 'area_manager', 'bu_manager', 'admin']);
+    }
+
+    /**
+     * Alleen een werkplaatsrol (monteur = werkplaats, werkplaatschef) en verder niets: dan ziet iemand alleen het
+     * werkplaatsbord en Mijn werk, geen voorraad, vloot, planning of cijfers (Wim 04-12-2026).
+     */
+    public static function alleenWerkplaats(): bool
+    {
+        if (! empty(core_gebruiker()['is_super_admin'])) {
+            return false;
+        }
+        $mijn = array_values(array_filter((array) session('rollen', [])));
+
+        return $mijn !== [] && ! array_diff($mijn, ['werkplaats', 'werkplaatschef']);
     }
 
     /** Werkplaatsbord bekijken (Wim 04-12-2026). */

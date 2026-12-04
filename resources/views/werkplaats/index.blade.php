@@ -14,7 +14,9 @@
     </style>
 @endpush
 @section('inhoud')
+@unless(\App\Services\Rollen::alleenWerkplaats())
 @include('voorraad._nav')
+@endunless
 <div class="wb">
     <div class="wb-boven">
         <div>

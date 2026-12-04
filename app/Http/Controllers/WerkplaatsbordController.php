@@ -41,7 +41,6 @@ class WerkplaatsbordController extends Controller
         return view('werkplaats.mijn', [
             'b' => $b,
             'mijn' => $subs->filter(fn ($s) => (int) $s['core_user_id'] === $ik && $s['status'] !== 'klaar')->values(),
-            'vrij' => $subs->filter(fn ($s) => ! $s['wie'] && $s['status'] === 'open')->values(),
             'klaar' => $subs->filter(fn ($s) => (int) $s['core_user_id'] === $ik && $s['status'] === 'klaar')->values(),
         ]);
     }

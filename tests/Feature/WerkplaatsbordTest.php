@@ -94,6 +94,35 @@ class WerkplaatsbordTest extends TestCase
         $this->assertSame(0, WerkplaatsToewijzing::count());
     }
 
+    public function test_alleen_werkplaatsrol_ziet_alleen_werkplaats(): void
+    {
+        $this->alsRol(['werkplaats']);
+        $this->get('/voorraad')->assertRedirect(route('werkplaats.mijn'));
+        $this->get('/')->assertRedirect(route('werkplaats.mijn'));
+        $this->get('/werkplaats/mijn')->assertOk();
+        $this->get('/werkplaats')->assertOk()->assertDontSee('Stockplanner');
+    }
+
+    public function test_werkplaatschef_komt_op_het_bord(): void
+    {
+        $this->alsRol(['werkplaatschef'], 20, 'Chef');
+        $this->get('/vloot')->assertRedirect(route('werkplaats.bord'));
+    }
+
+    public function test_binnendienst_met_werkplaats_houdt_alles(): void
+    {
+        $this->alsRol(['binnendienst', 'werkplaats'], 30, 'Combi');
+        $this->get('/werkplaats')->assertOk()->assertSee('Stockplanner');
+    }
+
+    public function test_mijn_werk_toont_alleen_mijn_subgroepen(): void
+    {
+        $this->alsRol(['werkplaats']);
+        $this->get('/werkplaats/mijn')->assertOk()->assertDontSee('Verlengkabel 32A')->assertSee('niets aan jou toegewezen');
+        WerkplaatsToewijzing::create(['depot' => '759', 'subgroep' => 'KAB', 'core_user_id' => 10, 'naam' => 'Piet Monteur']);
+        $this->get('/werkplaats/mijn')->assertOk()->assertSee('Verlengkabel 32A');
+    }
+
     public function test_tv_scherm_met_geheime_sleutel(): void
     {
         Http::fake(['*/api/internal/werkplaats*' => Http::response($this->kern())]);
