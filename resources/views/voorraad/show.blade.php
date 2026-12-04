@@ -90,6 +90,7 @@
         .pc-wacht { background: #e1f5fe; color: #01579b; }
         .pc-aanvragen { background: #fff3e0; color: #b45309; }
         .pc-tekort { background: #ffebee; color: #b71c1c; }
+        .pc-onderhoud { background: #f3f4f6; color: #4b5563; font-weight: 500; }
         .pc-te-laat { color: #c62828; font-weight: 600; }
     </style>
     <div class="card mb-3">
@@ -136,7 +137,7 @@
                                             <td class="text-nowrap small text-muted" style="width:6.5rem">{{ $l['leverdatum'] && $l['leverdatum'] !== $pc['leverdatum'] ? dmy($l['leverdatum']) : '' }}</td>
                                             <td>
                                                 @foreach($l['verdeling'] as $soort => $n)
-                                                    <span class="pc-deel {{ $deelLabel[$soort][0] }}">{{ $n }} {{ $deelLabel[$soort][1] }}</span>
+                                                    <span class="pc-deel {{ $deelLabel[$soort][0] }}">{{ $n }} {{ $deelLabel[$soort][1] }}@if($soort === 'eigen' && !empty($l['eigen_uit_onderhoud'])) <span class="fw-normal">(waarvan {{ $l['eigen_uit_onderhoud'] }} uit onderhoud)</span>@endif</span>
                                                     @if($soort === 'aanvragen' && !empty($l['aanvragen_bij']))
                                                         <span class="small text-nowrap me-1">bij
                                                             @foreach($l['aanvragen_bij'] as $d => $x)
@@ -145,6 +146,9 @@
                                                         </span>
                                                     @endif
                                                 @endforeach
+                                                @if(!empty($l['onderhoud_eigen']))
+                                                    <span class="pc-deel pc-onderhoud" title="{{ $opties['onderhoud'] === '1' ? 'Telt mee als tweede keus, na de beschikbare machines.' : 'Telt nu niet mee in de aantallen. Zet bovenaan &quot;in onderhoud als tweede keus&quot; aan om ze mee te rekenen.' }}"><i class="bi bi-wrench me-1"></i>{{ $l['onderhoud_eigen'] }} in onderhoud bij {{ $eigenNaam }}{{ $opties['onderhoud'] === '1' ? '' : ' (telt niet mee)' }}</span>
+                                                @endif
                                             </td>
                                         </tr>
                                     @endforeach

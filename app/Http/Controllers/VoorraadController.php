@@ -226,6 +226,10 @@ class VoorraadController extends Controller
                 'aanvragen' => max(0, $nog - $tekort),
                 'tekort' => $tekort,
                 'advies' => $nog > 0 ? ($r['advies'] ?? []) : [],
+                // Onderhoud in het eigen depot (Wim 04-12-2026): telt alleen mee bij "in onderhoud als tweede keus";
+                // uit eigen gaat eerst beschikbaar, dan onderhoud
+                'eigen_uit_onderhoud' => (int) ($r['uit_eigen_onderhoud'] ?? 0),
+                'onderhoud_eigen' => (int) ($r['eigen']['onderhoud'] ?? 0),
             ];
         }
 
@@ -259,7 +263,12 @@ class VoorraadController extends Controller
                     $teVragen -= $neem;
                 }
             }
-            $perContract[(string) $l['contract_number']][] = $l + ['verdeling' => $verdeling, 'aanvragen_bij' => $bij];
+            // Welk deel van "uit eigen depot" komt uit onderhoud? Beschikbaar gaat op volgorde van leverdatum eerst op.
+            $eigenNeem = $verdeling['eigen'] ?? 0;
+            $eigenBeschikbaarOver = $potjes[$sub]['eigen'] + $eigenNeem - ($potjes[$sub]['eigen_uit_onderhoud'] ?? 0);
+            $uitOnderhoud = max(0, min($eigenNeem, $eigenNeem - max(0, $eigenBeschikbaarOver)));
+            $perContract[(string) $l['contract_number']][] = $l + ['verdeling' => $verdeling, 'aanvragen_bij' => $bij,
+                'eigen_uit_onderhoud' => $uitOnderhoud, 'onderhoud_eigen' => $potjes[$sub]['onderhoud_eigen'] ?? 0];
         }
 
         $vandaag = now()->startOfDay();
