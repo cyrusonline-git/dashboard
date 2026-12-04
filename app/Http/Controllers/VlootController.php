@@ -36,4 +36,16 @@ class VlootController extends Controller
             'detail' => $detail,
         ]);
     }
+
+    /** Vloottrend (Wim 04-12-2026): bezetting over tijd, per depot en per subgroep over een periode. */
+    public function trend(Request $request, CoreSso $core)
+    {
+        abort_unless(Rollen::magVoorraad(), 403);
+        $depot = $request->input('depot') ?: null;
+        $dagen = in_array((int) $request->input('dagen'), [30, 90, 180, 365], true) ? (int) $request->input('dagen') : 90;
+        $q = trim((string) $request->input('q'));
+        $h = $core->api('/api/vloot/historie', ['depot' => $depot, 'dagen' => $dagen, 'q' => $q ?: null, 'limiet' => 1000], 300) ?? [];
+
+        return view('vloot.trend', ['h' => $h, 'depot' => $depot, 'dagen' => $dagen, 'q' => $q, 'sort' => $request->input('sort', 'totaal')]);
+    }
 }

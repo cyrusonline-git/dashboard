@@ -57,6 +57,24 @@ class Rollen
         return self::heeft(['werkplaats', 'vlootmanager', 'area_manager', 'bu_manager', 'admin']);
     }
 
+    /** Werkplaatsbord bekijken (Wim 04-12-2026). */
+    public static function magWerkplaatsbord(): bool
+    {
+        return self::heeft(['werkplaats', 'werkplaatschef', 'vlootmanager', 'binnendienst', 'expeditie', 'servicedesk', 'area_manager', 'bu_manager', 'admin']);
+    }
+
+    /** Werkplaatsbord: subgroepen toewijzen aan monteurs en de TV-link beheren. */
+    public static function magToewijzen(): bool
+    {
+        return self::heeft(['werkplaatschef', 'vlootmanager', 'admin']);
+    }
+
+    /** Werkplaatsbord: zelf starten en "nagekeken" melden (monteur = rol werkplaats). */
+    public static function magNakijken(): bool
+    {
+        return self::heeft(['werkplaats', 'werkplaatschef', 'admin']);
+    }
+
     /** employee_id van de ingelogde gebruiker volgens CORE (/api/me). */
     public static function eigenEmployeeId(): ?int
     {

@@ -14,6 +14,10 @@ Route::middleware('signed')->group(function () {
     Route::post('/aanvraag/{token}', [\App\Http\Controllers\AanvraagReactieController::class, 'opslaan'])->name('aanvraag.reactie.opslaan');
 });
 
+// Werkplaatsbord op de TV: geheime link (sleutel in de URL), alleen lezen, zonder CORE-login (Wim 04-12-2026)
+Route::get('/werkplaats/scherm/{sleutel}', [\App\Http\Controllers\WerkplaatsbordController::class, 'scherm'])->name('werkplaats.scherm');
+Route::get('/werkplaats/scherm/{sleutel}/data', [\App\Http\Controllers\WerkplaatsbordController::class, 'schermData'])->name('werkplaats.scherm.data');
+
 // Alles achter de CORE-login (middleware 'core' = cookie-relay naar Boels CORE)
 Route::middleware('core')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
@@ -49,6 +53,15 @@ Route::middleware('core')->group(function () {
     Route::get('/voorraad/aanvragen/{aanvraag}', [\App\Http\Controllers\AanvraagController::class, 'show'])->whereNumber('aanvraag')->name('voorraad.aanvraag');
     Route::post('/voorraad/aanvragen/{aanvraag}/status', [\App\Http\Controllers\AanvraagController::class, 'status'])->whereNumber('aanvraag')->name('voorraad.aanvraag.status');
     Route::get('/voorraad/werkplaats', [\App\Http\Controllers\MinimumController::class, 'werkplaats'])->name('voorraad.werkplaats');
+    // Werkplaatsbord: wat moet de werkplaats nakijken (per contract, toewijzen per subgroep)
+    Route::get('/werkplaats', [\App\Http\Controllers\WerkplaatsbordController::class, 'index'])->name('werkplaats.bord');
+    Route::get('/werkplaats/data', [\App\Http\Controllers\WerkplaatsbordController::class, 'data'])->name('werkplaats.data');
+    Route::get('/werkplaats/mijn', [\App\Http\Controllers\WerkplaatsbordController::class, 'mijn'])->name('werkplaats.mijn');
+    Route::post('/werkplaats/toewijzen', [\App\Http\Controllers\WerkplaatsbordController::class, 'toewijzen'])->name('werkplaats.toewijzen');
+    Route::post('/werkplaats/start', [\App\Http\Controllers\WerkplaatsbordController::class, 'start'])->name('werkplaats.start');
+    Route::post('/werkplaats/stop', [\App\Http\Controllers\WerkplaatsbordController::class, 'stop'])->name('werkplaats.stop');
+    Route::post('/werkplaats/nagekeken', [\App\Http\Controllers\WerkplaatsbordController::class, 'nagekeken'])->name('werkplaats.nagekeken');
+    Route::post('/werkplaats/sleutel', [\App\Http\Controllers\WerkplaatsbordController::class, 'sleutel'])->name('werkplaats.sleutel');
     Route::get('/voorraad/minimum', [\App\Http\Controllers\MinimumController::class, 'index'])->name('voorraad.minimum');
     Route::post('/voorraad/minimum', [\App\Http\Controllers\MinimumController::class, 'opslaan'])->name('voorraad.minimum.opslaan');
     Route::post('/voorraad/minimum/kopieer', [\App\Http\Controllers\MinimumController::class, 'kopieer'])->name('voorraad.minimum.kopieer');
@@ -58,6 +71,7 @@ Route::middleware('core')->group(function () {
     Route::get('/voorraad/{nr}/aanvraag/{depot}', [\App\Http\Controllers\VoorraadController::class, 'nieuw'])->whereNumber('nr')->name('voorraad.nieuw');
     Route::post('/voorraad/{nr}/aanvraag/{depot}', [\App\Http\Controllers\VoorraadController::class, 'verstuur'])->whereNumber('nr')->name('voorraad.verstuur');
     Route::get('/vloot', [\App\Http\Controllers\VlootController::class, 'index'])->name('vloot');
+    Route::get('/vloot/trend', [\App\Http\Controllers\VlootController::class, 'trend'])->name('vloot.trend');
 
     // Planbord: aankomende orders op tijd (alleen-lezen), transfers apart
     Route::get('/planbord', [\App\Http\Controllers\PlanbordController::class, 'index'])->name('planbord');

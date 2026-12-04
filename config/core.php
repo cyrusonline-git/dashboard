@@ -25,6 +25,7 @@ return [
     'rollen' => [
         'binnendienst' => 'Binnendienst',
         'werkplaats'   => 'Werkplaats',
+        'werkplaatschef' => 'Werkplaatschef',
         'servicedesk'  => 'Servicedesk',
         'expeditie'    => 'Expeditie',
         'area_manager' => 'Area Manager',
