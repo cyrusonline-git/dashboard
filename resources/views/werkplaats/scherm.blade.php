@@ -24,10 +24,8 @@
         .wb-vol:hover { background: rgba(118,118,128,.4); }
         body.vol .wb-vol { opacity: 0; pointer-events: none; }
         #wbBord { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-        #wbBord .wb-grid { flex: 1; min-height: 0; }
-        #wbBord .wb-grid > section, #wbBord .wb-grid > aside { height: 100%; min-height: 0; display: flex; flex-direction: column; }
-        #wbBord .wb-contracten, #wbBord .wb-zij { flex: 1; min-height: 0; overflow: hidden; align-content: start; }
-        .wb.tv .wb-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
+        #wbBord > section { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+        #wbBord .wb-contracten { flex: 1; min-height: 0; overflow: hidden; align-content: start; }
         .wb-fout { position: fixed; right: 1em; bottom: .8em; font-size: .8em; color: var(--wb-oranje); display: none; }
     </style>
 </head>
@@ -80,7 +78,7 @@
         }
         requestAnimationFrame(stap);
     }
-    function scrollers() { scroller(document.getElementById('wbContracten')); scroller(bord.querySelector('.wb-zij')); }
+    function scrollers() { scroller(document.getElementById('wbContracten')); }
     scrollers();
 
     // Elke 60 s verversen zonder te knipperen; bij een fout blijft de laatste stand staan

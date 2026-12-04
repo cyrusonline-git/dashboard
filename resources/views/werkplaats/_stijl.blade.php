@@ -53,7 +53,21 @@
     .wb-teller .t { font-size: .72em; color: var(--wb-tekst-3); }
 
     /* Regel per subgroep */
-    .wb-regel { display: grid; grid-template-columns: 3.1em minmax(0, 1fr) auto; align-items: center; gap: .6em; padding: .5em 0; position: relative; }
+    .wb-regel { display: grid; grid-template-columns: 3.1em minmax(0, 1fr) auto auto; align-items: center; gap: .7em; padding: .5em 0; position: relative; }
+    .wb-zeven { text-align: center; min-width: 3.6em; padding: .2em .5em; border-radius: .7em; background: var(--wb-vulling); }
+    .wb-zeven .n { font-size: 1.15em; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .wb-zeven .t { font-size: .66em; color: var(--wb-tekst-2); font-weight: 600; white-space: nowrap; }
+    .wb-wie { text-align: right; }
+    /* Controle (alleen in de app) */
+    .wb-controle { background: var(--wb-vlak); border-radius: 1.1em; margin-top: 1em; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+    .wb-controle summary { cursor: pointer; padding: .9em 1.1em; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 1em; }
+    .wb-controle summary::-webkit-details-marker { display: none; }
+    .wb-controle summary span { color: var(--wb-tekst-2); font-weight: 500; font-size: .88em; }
+    .wb-controle table { width: 100%; border-collapse: collapse; font-size: .86em; }
+    .wb-controle th { text-align: left; font-size: .78em; font-weight: 600; color: var(--wb-tekst-2); padding: .5em .8em; border-bottom: 1px solid var(--wb-lijn); white-space: nowrap; }
+    .wb-controle td { padding: .45em .8em; border-bottom: 1px solid var(--wb-lijn); font-variant-numeric: tabular-nums; }
+    .wb-controle .r { text-align: right; } .wb-controle .nul { color: var(--wb-tekst-3); }
+    .wb-controle tr.wp td { background: var(--wb-oranje-bg); } .wb-controle tr.te td { background: var(--wb-rood-bg); }
     .wb-regel + .wb-regel::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--wb-lijn); transform: scaleY(.5); }
     .wb-aantal { font-size: 1.4em; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; text-align: right; }
     .wb-aantal small { font-size: .6em; font-weight: 600; color: var(--wb-tekst-3); }

@@ -87,6 +87,23 @@ class Werkplaatsbord
         $pool = $nagekeken;
 
         $vandaag = now()->startOfDay();
+        $tot7 = now()->addDays(7)->toDateString();
+        // Totaal na te kijken per subgroep voor orders t/m 7 dagen (achterstallig telt mee) — getal in elke regel
+        $zeven = [];
+        $controle = [];
+        foreach ($ruw['contracten'] ?? [] as $c) {
+            foreach ($c['regels'] ?? [] as $r) {
+                $wp = (int) ($r['uit_onderhoud'] ?? 0) + (int) ($r['uit_reparatie'] ?? 0);
+                $lev = $r['leverdatum'] ?? $c['leverdatum'] ?? null;
+                if ($wp > 0 && (! $lev || $lev <= $tot7)) {
+                    $zeven[(string) $r['subgroep']] = ($zeven[(string) $r['subgroep']] ?? 0) + $wp;
+                }
+                $controle[] = ['leverdatum' => $lev, 'contract_number' => $c['contract_number'], 'klant' => $c['klant'] ?? null,
+                    'subgroep' => (string) $r['subgroep'], 'omschrijving' => $r['omschrijving'] ?? '', 'nodig' => (int) $r['nodig'],
+                    'beschikbaar' => (int) ($r['uit_beschikbaar'] ?? 0), 'onderhoud' => (int) ($r['uit_onderhoud'] ?? 0),
+                    'reparatie' => (int) ($r['uit_reparatie'] ?? 0), 'tekort' => (int) ($r['tekort'] ?? 0)];
+            }
+        }
         $contracten = [];
         $perSub = [];
         foreach ($ruw['contracten'] ?? [] as $c) {
@@ -105,6 +122,7 @@ class Werkplaatsbord
                     'subgroep' => $sub, 'omschrijving' => $r['omschrijving'] ?? '', 'nodig' => (int) $r['nodig'],
                     'werkplaats' => $wp, 'onderhoud' => (int) ($r['uit_onderhoud'] ?? 0), 'reparatie' => (int) ($r['uit_reparatie'] ?? 0),
                     'nagekeken' => $klaar, 'open' => $wp - $klaar, 'status' => $status, 'wie' => $tw?->naam,
+                    'zeven_dagen' => $zeven[$sub] ?? 0,
                 ];
                 $regels[] = $regel;
                 $perSub[$sub]['contracten'][] = ['contract_number' => $c['contract_number'], 'klant' => $c['klant'] ?? null, 'leverdatum' => $r['leverdatum'] ?? $c['leverdatum'] ?? null] + $regel;
@@ -154,6 +172,7 @@ class Werkplaatsbord
             'heeft_data' => array_key_exists('contracten', $ruw),
             'contracten' => $contracten,
             'subgroepen' => $subTotalen,
+            'controle' => $controle,
             'kpi' => [
                 'na_te_kijken' => $totaal,
                 'open' => $totaal - $klaarTotaal,

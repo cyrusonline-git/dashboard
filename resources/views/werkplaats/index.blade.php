@@ -47,6 +47,34 @@
     @endif
 
     <div id="wbBord">@include('werkplaats._bord', ['tv' => false])</div>
+
+    {{-- Controle: alle orders in de horizon met de verdeling (beschikbaar → onderhoud → reparatie → tekort), alleen depot {{ $b['depot'] }} --}}
+    <details class="wb-controle">
+        <summary>Controle: alle orders komende {{ $b['horizon'] }} dagen ({{ count($b['controle']) }} regels)<span>zo is per regel gerekend: eerst beschikbaar in {{ $b['depot'] }}, dan onderhoud, dan reparatie; andere depots tellen niet mee</span></summary>
+        <div style="overflow-x:auto">
+            <table>
+                <thead><tr><th>Leverdatum</th><th>Contract</th><th>Klant</th><th>Subgroep</th><th>Omschrijving</th><th class="r">Nodig</th><th class="r">Direct te picken</th><th class="r">Uit onderhoud</th><th class="r">Uit reparatie</th><th class="r">Tekort</th></tr></thead>
+                <tbody>
+                @forelse($b['controle'] as $x)
+                    <tr class="{{ $x['onderhoud'] + $x['reparatie'] > 0 ? 'wp' : ($x['tekort'] > 0 ? 'te' : '') }}">
+                        <td>{{ $x['leverdatum'] ? dmy($x['leverdatum']) : '—' }}</td>
+                        <td>{{ $x['contract_number'] }}</td>
+                        <td>{{ $x['klant'] }}</td>
+                        <td>{{ $x['subgroep'] }}</td>
+                        <td>{{ $x['omschrijving'] }}</td>
+                        <td class="r">{{ $x['nodig'] }}</td>
+                        <td class="r {{ $x['beschikbaar'] ? '' : 'nul' }}">{{ $x['beschikbaar'] }}</td>
+                        <td class="r {{ $x['onderhoud'] ? '' : 'nul' }}">{{ $x['onderhoud'] }}</td>
+                        <td class="r {{ $x['reparatie'] ? '' : 'nul' }}">{{ $x['reparatie'] }}</td>
+                        <td class="r {{ $x['tekort'] ? '' : 'nul' }}">{{ $x['tekort'] }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="10" style="text-align:center;color:#8e8e93;padding:1.2em">Geen open orders in deze periode.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+    </details>
 </div>
 @endsection
 @push('scripts')

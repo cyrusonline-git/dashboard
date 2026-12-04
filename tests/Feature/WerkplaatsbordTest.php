@@ -64,8 +64,10 @@ class WerkplaatsbordTest extends TestCase
         $this->assertSame(1, $b['contracten'][1]['regels'][0]['nagekeken']);   // rest naar het volgende
         $this->assertCount(1, $b['contracten'][0]['regels']);                  // AGG komt uit beschikbaar: niet op het bord
         $this->assertSame(2, $b['kpi']['open']);
+        $this->assertSame(5, $b['contracten'][0]['regels'][0]['zeven_dagen']);   // 2 (te laat) + 3 (over 2 dagen)
+        $this->assertCount(3, $b['controle']);
 
-        $this->get('/werkplaats')->assertOk()->assertSee('Per contract')->assertSee('Verlengkabel 32A')->assertSee('Komende 15 dagen');
+        $this->get('/werkplaats')->assertOk()->assertSee('Per contract')->assertSee('Verlengkabel 32A')->assertSee('7 dagen')->assertSee('Controle: alle orders');
     }
 
     public function test_alleen_chef_mag_toewijzen_en_monteur_meldt_af(): void

@@ -16,95 +16,69 @@
 @elseif(!$b['contracten'])
     <div class="wb-leeg"><div class="groot">Niets na te kijken</div>Alle aankomende orders van de komende {{ $b['horizon'] }} dagen kunnen uit de beschikbare voorraad.</div>
 @else
-<div class="wb-grid">
-    <section>
-        <div class="wb-kolomkop"><h2>Per contract</h2><span>op volgorde van leverdatum · wat het eerst weg moet, staat bovenaan</span></div>
-        <div class="wb-contracten" id="wbContracten">
-            @foreach($b['contracten'] as $c)
-                <article class="wb-kaart {{ $c['klaar'] ? 'klaar' : $c['urgentie'] }}">
-                    <div class="wb-kaart-kop">
-                        <div style="min-width:0">
-                            <div class="wb-datum">{{ $c['leverdatum'] ? \Carbon\Carbon::parse($c['leverdatum'])->locale('nl')->isoFormat('dd D MMM') : '—' }}<span class="wb-wanneer">{{ $c['wanneer'] }}</span></div>
-                            <div class="wb-klant">{{ $c['klant'] ?: 'Klant onbekend' }}@if($c['aflevering']) · {{ $c['aflevering'] }}@endif</div>
-                            <div class="wb-contractnr">Contract {{ $c['contract_number'] }}</div>
-                        </div>
-                        <div class="wb-teller">
-                            <div class="n">{{ $c['nagekeken'] }}<small> / {{ $c['werkplaats'] }}</small></div>
-                            <div class="t">{{ $c['klaar'] ? 'klaar' : 'nagekeken' }}</div>
-                        </div>
+<section>
+    <div class="wb-kolomkop"><h2>Per contract</h2><span>op volgorde van leverdatum · alleen wat niet direct te picken is in {{ $b['depot'] }} en uit onderhoud/reparatie moet komen</span></div>
+    <div class="wb-contracten" id="wbContracten">
+        @foreach($b['contracten'] as $c)
+            <article class="wb-kaart {{ $c['klaar'] ? 'klaar' : $c['urgentie'] }}">
+                <div class="wb-kaart-kop">
+                    <div style="min-width:0">
+                        <div class="wb-datum">{{ $c['leverdatum'] ? \Carbon\Carbon::parse($c['leverdatum'])->locale('nl')->isoFormat('dd D MMM') : '—' }}<span class="wb-wanneer">{{ $c['wanneer'] }}</span></div>
+                        <div class="wb-klant">{{ $c['klant'] ?: 'Klant onbekend' }}@if($c['aflevering']) · {{ $c['aflevering'] }}@endif</div>
+                        <div class="wb-contractnr">Contract {{ $c['contract_number'] }}</div>
                     </div>
-                    @foreach($c['regels'] as $r)
-                        <div class="wb-regel">
-                            <div class="wb-aantal">{{ $r['werkplaats'] }}<small>×</small></div>
-                            <div class="wb-wat">
-                                <div class="naam" title="{{ $r['omschrijving'] }}">{{ $r['omschrijving'] ?: $r['subgroep'] }}</div>
-                                <div class="code">{{ $r['subgroep'] }}@if($r['reparatie']) · {{ $r['reparatie'] }} uit reparatie @endif</div>
-                                @if($r['werkplaats'] <= 16)
-                                    <div class="wb-pips" aria-label="{{ $r['nagekeken'] }} van {{ $r['werkplaats'] }} nagekeken">
-                                        @for($i = 0; $i < $r['werkplaats']; $i++)
-                                            <span class="wb-pip {{ $i < $r['nagekeken'] ? 'k' : '' }} {{ $i >= $r['onderhoud'] ? 'r' : '' }}"></span>
-                                        @endfor
-                                    </div>
-                                @else
-                                    <div class="wb-voortgang"><span style="width: {{ round(100 * $r['nagekeken'] / max(1, $r['werkplaats'])) }}%"></span></div>
-                                @endif
-                            </div>
-                            <div>
-                                @if($r['status'] === 'klaar')
-                                    <span class="wb-chip klaar"><i class="bi bi-check-lg"></i>klaar</span>
-                                @elseif($r['status'] === 'bezig')
-                                    <span class="wb-chip bezig"><span class="stip"></span>{{ $r['wie'] }}</span>
-                                @elseif($r['status'] === 'toegewezen')
-                                    <span class="wb-chip toegewezen"><i class="bi bi-person"></i>{{ $r['wie'] }}</span>
-                                @else
-                                    <span class="wb-chip">nog niemand</span>
-                                @endif
-                            </div>
-                        </div>
-                    @endforeach
-                </article>
-            @endforeach
-        </div>
-    </section>
-
-    <aside>
-        <div class="wb-kolomkop"><h2>Komende {{ $b['horizon'] }} dagen</h2><span>totaal per subgroep</span></div>
-        <div class="wb-zij">
-            @foreach($b['subgroepen'] as $s)
-                <div class="wb-tot">
-                    <div class="wb-tot-kop">
-                        <span class="naam" title="{{ $s['omschrijving'] }}">{{ $s['omschrijving'] ?: $s['subgroep'] }}</span>
-                        <span class="n">{{ $s['open'] }}<small> nog · {{ $s['na_te_kijken'] }} totaal</small></span>
-                    </div>
-                    <div class="wb-voortgang"><span style="width: {{ round(100 * $s['nagekeken'] / max(1, $s['na_te_kijken'])) }}%"></span></div>
-                    <div class="wb-tot-sub">
-                        <span>{{ $s['subgroep'] }}@if($s['eerste_datum']) · eerst {{ \App\Services\Werkplaatsbord::wanneer((int) now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($s['eerste_datum'])->startOfDay(), false)) }}@endif @if($s['uit_reparatie'])<span class="wb-chip rep" style="margin-left:.3em">{{ $s['uit_reparatie'] }} rep.</span>@endif</span>
-                        @if(!$tv && $magToewijzen && $s['status'] !== 'klaar')
-                            <form method="post" action="{{ route('werkplaats.toewijzen') }}" class="m-0">
-                                @csrf
-                                <input type="hidden" name="subgroep" value="{{ $s['subgroep'] }}">
-                                <select name="core_user_id" class="wb-select" onchange="this.form.submit()" aria-label="Monteur voor {{ $s['omschrijving'] }}">
-                                    <option value="">— niemand —</option>
-                                    @foreach($monteurs as $m)
-                                        <option value="{{ $m['core_user_id'] }}" @selected((int) $s['core_user_id'] === $m['core_user_id'])>{{ $m['naam'] }}{{ (int) $s['core_user_id'] === $m['core_user_id'] && $s['status'] === 'bezig' ? ' (bezig)' : '' }}</option>
-                                    @endforeach
-                                </select>
-                            </form>
-                        @elseif($s['status'] === 'klaar')
-                            <span class="wb-chip klaar"><i class="bi bi-check-lg"></i>klaar</span>
-                        @elseif($s['status'] === 'bezig')
-                            <span class="wb-chip bezig"><span class="stip"></span>{{ $s['wie'] }}</span>
-                        @elseif($s['wie'])
-                            <span class="wb-chip toegewezen"><i class="bi bi-person"></i>{{ $s['wie'] }}</span>
-                        @else
-                            <span class="wb-chip">nog niemand</span>
-                        @endif
+                    <div class="wb-teller">
+                        <div class="n">{{ $c['nagekeken'] }}<small> / {{ $c['werkplaats'] }}</small></div>
+                        <div class="t">{{ $c['klaar'] ? 'klaar' : 'nagekeken' }}</div>
                     </div>
                 </div>
-            @endforeach
-        </div>
-    </aside>
-</div>
+                @foreach($c['regels'] as $r)
+                    <div class="wb-regel">
+                        <div class="wb-aantal">{{ $r['werkplaats'] }}<small>×</small></div>
+                        <div class="wb-wat">
+                            <div class="naam" title="{{ $r['omschrijving'] }}">{{ $r['omschrijving'] ?: $r['subgroep'] }}</div>
+                            <div class="code">{{ $r['subgroep'] }}@if($r['reparatie']) · {{ $r['reparatie'] }} uit reparatie @endif</div>
+                            @if($r['werkplaats'] <= 16)
+                                <div class="wb-pips" aria-label="{{ $r['nagekeken'] }} van {{ $r['werkplaats'] }} nagekeken">
+                                    @for($i = 0; $i < $r['werkplaats']; $i++)
+                                        <span class="wb-pip {{ $i < $r['nagekeken'] ? 'k' : '' }} {{ $i >= $r['onderhoud'] ? 'r' : '' }}"></span>
+                                    @endfor
+                                </div>
+                            @else
+                                <div class="wb-voortgang"><span style="width: {{ round(100 * $r['nagekeken'] / max(1, $r['werkplaats'])) }}%"></span></div>
+                            @endif
+                        </div>
+                        <div class="wb-zeven" title="Totaal na te kijken van deze subgroep voor alle orders t/m 7 dagen (achterstallig telt mee)">
+                            <div class="n">{{ $r['zeven_dagen'] }}</div><div class="t">7 dagen</div>
+                        </div>
+                        <div class="wb-wie">
+                            @if(!$tv && $magToewijzen && $r['status'] !== 'klaar')
+                                <form method="post" action="{{ route('werkplaats.toewijzen') }}" class="m-0">
+                                    @csrf
+                                    <input type="hidden" name="subgroep" value="{{ $r['subgroep'] }}">
+                                    <select name="core_user_id" class="wb-select" onchange="this.form.submit()" aria-label="Monteur voor {{ $r['omschrijving'] }}">
+                                        <option value="">— niemand —</option>
+                                        @foreach($monteurs as $m)
+                                            <option value="{{ $m['core_user_id'] }}" @selected($r['wie'] === $m['naam'])>{{ $m['naam'] }}{{ $r['wie'] === $m['naam'] && $r['status'] === 'bezig' ? ' (bezig)' : '' }}</option>
+                                        @endforeach
+                                    </select>
+                                </form>
+                            @elseif($r['status'] === 'klaar')
+                                <span class="wb-chip klaar"><i class="bi bi-check-lg"></i>klaar</span>
+                            @elseif($r['status'] === 'bezig')
+                                <span class="wb-chip bezig"><span class="stip"></span>{{ $r['wie'] }}</span>
+                            @elseif($r['status'] === 'toegewezen')
+                                <span class="wb-chip toegewezen"><i class="bi bi-person"></i>{{ $r['wie'] }}</span>
+                            @else
+                                <span class="wb-chip">nog niemand</span>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </article>
+        @endforeach
+    </div>
+</section>
 @endif
 <div class="wb-voet">
     Voorraad volgens de vlootupload van {{ $b['vloot_moment'] ? $b['vloot_moment']->format('d-m H:i') : '—' }} · eerst onderhoud, dan reparatie ·
