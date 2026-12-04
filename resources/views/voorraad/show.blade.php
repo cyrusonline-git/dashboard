@@ -22,6 +22,7 @@
     </div>
     <div class="d-flex gap-2">
         @if(($c['soort'] ?? '') !== 'project')<a href="{{ route('planning.show', $nr) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-truck me-1"></i>Orderdetail</a>@endif
+        <a href="{{ route('voorraad.werkplaatslijst', $nr) }}?{{ http_build_query($opties) }}" class="btn btn-sm btn-success" title="Excel voor de werkplaats: welke machines in onderhoud/reparatie bij {{ $eigenNaam }} nagekeken moeten worden, op prio (leverdatum)"><i class="bi bi-file-earmark-excel me-1"></i>Werkplaatslijst (Excel)</a>
         <a href="{{ route('voorraad') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Ander nummer</a>
     </div>
 </div>

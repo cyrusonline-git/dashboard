@@ -52,15 +52,7 @@ class VoorraadController extends Controller
             return redirect()->route('voorraad')->with('fout', 'CORE niet bereikbaar of nummer onbekend.');
         }
         [$aanvragen, $perSub, $perDepotSub] = $this->aanvragenVoor($nr);
-        $rijen = collect($check['subgroepen'] ?? [])->map(function ($r) use ($perSub) {
-            $sub = (string) $r['subgroep'];
-            $r['toegezegd'] = $perSub[$sub]['toegezegd'] ?? 0;
-            $r['wacht'] = $perSub[$sub]['wacht'] ?? 0;
-            $r['geregeld'] = $r['uit_eigen'] + $r['toegezegd'];
-            $r['nog_te_regelen'] = max(0, $r['nodig'] - $r['geregeld'] - $r['wacht']);
-
-            return $r;
-        });
+        $rijen = $this->rijenVan($check, $perSub);
         // Per depot: wat er nog aan te vragen valt (advies min wat daar al loopt/toegezegd is)
         $perDepot = collect($check['per_depot'] ?? [])->map(function ($d) use ($perDepotSub, $rijen) {
             $d['regels'] = collect($d['regels'])->map(function ($r) use ($d, $perDepotSub, $rijen) {
@@ -205,6 +197,102 @@ class VoorraadController extends Controller
      * naar het contract dat het eerst geleverd moet worden: uit eigen depot → toegezegd → wacht op reactie →
      * aan te vragen → nergens beschikbaar. Zo zie je waar het als eerste knelt. Leeg bij een los contract.
      */
+    /** Subgroepen van de check met toegezegd/wacht uit de aanvragen en wat er nog te regelen is. */
+    private function rijenVan(array $check, array $perSub): \Illuminate\Support\Collection
+    {
+        return collect($check['subgroepen'] ?? [])->map(function ($r) use ($perSub) {
+            $sub = (string) $r['subgroep'];
+            $r['toegezegd'] = $perSub[$sub]['toegezegd'] ?? 0;
+            $r['wacht'] = $perSub[$sub]['wacht'] ?? 0;
+            $r['geregeld'] = $r['uit_eigen'] + $r['toegezegd'];
+            $r['nog_te_regelen'] = max(0, $r['nodig'] - $r['geregeld'] - $r['wacht']);
+
+            return $r;
+        });
+    }
+
+    /**
+     * Werkplaatslijst (Wim 04-12-2026): welke machines in onderhoud/reparatie in het eigen depot moet de werkplaats
+     * nakijken, en met welke prio. Prio = volgorde van leverdatum (zoals "Per contract"). Per regel is nodig uit de
+     * werkplaats: het deel dat niet uit eigen beschikbare voorraad, toezeggingen of lopende aanvragen komt
+     * (uit onderhoud + nog aan te vragen + nergens beschikbaar). Machines: eerst onderhoud, dan reparatie.
+     */
+    public function werkplaatsExport(string $nr, Request $request, CoreSso $core)
+    {
+        abort_unless(Rollen::magVoorraad(), 403);
+        $opties = $this->opties($request);
+        $check = $core->api('/api/voorraad/contracten/'.$nr, $opties, 60);
+        abort_unless($check && ! empty($check['gevonden']), 404);
+        [, $perSub] = $this->aanvragenVoor($nr);
+        $rijen = $this->rijenVan($check, $perSub);
+        $eigen = (string) ($check['eigen_depot'] ?? setting('voorraad_depot', '759'));
+        $depots = $check['depots'] ?? [];
+
+        // Eén contract: de subgroepen als regels van dat contract, zodat de verdeling hetzelfde werkt als bij een project
+        if (($check['soort'] ?? '') !== 'project') {
+            $kop = $check['kop'][0] ?? [];
+            $check['soort'] = 'project';
+            $check['kop'] = [$kop + ['contract_number' => $nr]];
+            $check['contract_regels'] = collect($check['subgroepen'] ?? [])->map(fn ($r) => ['contract_number' => (string) ($kop['contract_number'] ?? $nr),
+                'subgroep' => (string) $r['subgroep'], 'omschrijving' => $r['omschrijving'] ?? '', 'nodig' => (int) $r['nodig'], 'leverdatum' => $kop['leverdatum'] ?? null])->all();
+        }
+        $perContract = $this->perContract($check, $rijen);
+
+        $groepen = collect($perContract)->flatMap(fn ($pc) => array_column($pc['regels'], 'subgroep'))->unique()->values()->all();
+        $machines = $groepen ? ($core->api('/api/vloot/machines', ['depot' => $eigen, 'groepen' => implode(',', $groepen)], 120)['data'] ?? []) : [];
+        $pool = collect($machines)->map(fn ($ms) => array_values($ms))->all();
+
+        $kolommen = [
+            ['titel' => 'Prio', 'breedte' => 6, 'type' => 'getal'],
+            ['titel' => 'Leverdatum', 'breedte' => 12, 'type' => 'datum'],
+            ['titel' => 'Contract', 'breedte' => 12],
+            ['titel' => 'Klant', 'breedte' => 28],
+            ['titel' => 'Subgroep', 'breedte' => 10],
+            ['titel' => 'Omschrijving', 'breedte' => 34],
+            ['titel' => 'Nodig op contract', 'breedte' => 10, 'type' => 'getal'],
+            ['titel' => 'Uit eigen voorraad (beschikbaar)', 'breedte' => 14, 'type' => 'getal'],
+            ['titel' => 'Nodig uit werkplaats', 'breedte' => 12, 'type' => 'getal'],
+            ['titel' => 'Machinenummer', 'breedte' => 16],
+            ['titel' => 'Status', 'breedte' => 14],
+            ['titel' => 'Locatie', 'breedte' => 12],
+            ['titel' => 'Opmerking', 'breedte' => 44],
+            ['titel' => 'Klaar (paraaf)', 'breedte' => 12],
+        ];
+        $uit = [];
+        $kleuren = [];
+        $prio = 0;
+        foreach ($perContract as $pc) {
+            foreach ($pc['regels'] as $l) {
+                $v = $l['verdeling'];
+                $uitEigenBeschikbaar = ($v['eigen'] ?? 0) - ($l['eigen_uit_onderhoud'] ?? 0);
+                $nodigWp = ($l['eigen_uit_onderhoud'] ?? 0) + ($v['aanvragen'] ?? 0) + ($v['tekort'] ?? 0);
+                if ($nodigWp <= 0) {
+                    continue;
+                }
+                $prio++;
+                $sub = (string) $l['subgroep'];
+                $pool[$sub] ??= [];
+                $neem = array_splice($pool[$sub], 0, $nodigWp);
+                $bij = collect($l['aanvragen_bij'] ?? [])->map(fn ($n, $d) => ($depots[$d]['naam'] ?? $d).': '.$n)->implode(', ');
+                $basis = [$prio, $l['leverdatum'] ?: $pc['leverdatum'], $pc['contract_number'], $pc['klant'], $sub, $l['omschrijving'], (int) $l['nodig'], $uitEigenBeschikbaar, $nodigWp];
+                $kleur = ($pc['dagen'] ?? 99) < 0 ? 'rood' : (($pc['dagen'] ?? 99) <= 3 ? 'geel' : '');
+                foreach ($neem as $m) {
+                    $uit[] = array_merge($basis, [$m['item_number'], $m['status'] ?? $m['status_key'], $m['location'] ?? '', $bij ? 'Alternatief: aanvragen bij '.$bij : '', '']);
+                    $kleuren[] = $kleur;
+                }
+                if (($tekortWp = $nodigWp - count($neem)) > 0) {
+                    $uit[] = array_merge($basis, ['', '', '', $tekortWp.' st: geen machine meer in onderhoud/reparatie bij '.($depots[$eigen]['naam'] ?? $eigen).($bij ? '; aanvragen bij '.$bij : '; aanvragen of inkopen'), '']);
+                    $kleuren[] = $kleur;
+                }
+            }
+        }
+        if (! $uit) {
+            $uit[] = ['', null, '', '', '', 'Niets na te kijken: alles komt uit eigen beschikbare voorraad, toezeggingen of lopende aanvragen.', '', '', '', '', '', '', '', ''];
+        }
+
+        return \App\Support\Xlsx::download('werkplaatslijst-'.$nr, 'Werkplaats '.$nr, $kolommen, $uit, $kleuren);
+    }
+
     private function perContract(array $check, \Illuminate\Support\Collection $rijen): array
     {
         if (($check['soort'] ?? '') !== 'project' || empty($check['gevonden']) || ! array_key_exists('contract_regels', $check)) {
