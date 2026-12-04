@@ -65,11 +65,13 @@
             'tekort' => ['danger', 'bi-x-octagon', 'tekort'],
             'aanvragen' => ['warning', 'bi-envelope', 'nog aanvragen'],
             'wacht' => ['info', 'bi-hourglass-split', 'wacht op reactie'],
+            'werkplaats' => ['secondary', 'bi-wrench', 'werkplaats nakijken'],
             'geregeld' => ['success', 'bi-check-circle', 'geregeld'],
             'toegekend' => ['secondary', 'bi-check2-all', 'alles toegekend'],
         ];
         $deelLabel = [
-            'eigen' => ['pc-eigen', 'uit eigen depot'],
+            'eigen' => ['pc-eigen', 'direct te picken'],
+            'onderhoud' => ['pc-onderhoud', 'in onderhoud (werkplaats)'],
             'toegezegd' => ['pc-toegezegd', 'toegezegd'],
             'wacht' => ['pc-wacht', 'wacht op reactie'],
             'aanvragen' => ['pc-aanvragen', 'aan te vragen'],
@@ -82,6 +84,7 @@
         .pc-contract.st-aanvragen { border-left-color: #ef6c00; }
         .pc-contract.st-wacht { border-left-color: #0288d1; }
         .pc-contract.st-geregeld { border-left-color: #2e7d32; }
+        .pc-contract.st-werkplaats { border-left-color: #90a4ae; }
         .pc-datum { min-width: 7.5rem; }
         .pc-datum .dag { font-size: 1.05rem; font-weight: 700; line-height: 1.1; }
         .pc-datum .rel { font-size: .78rem; }
@@ -89,9 +92,10 @@
         .pc-eigen { background: #e8f5e9; color: #1b5e20; }
         .pc-toegezegd { background: #e0f2f1; color: #00695c; }
         .pc-wacht { background: #e1f5fe; color: #01579b; }
-        .pc-aanvragen { background: #fff3e0; color: #b45309; }
+        .pc-aanvragen { background: #fff6d1; color: #7a5b00; }
         .pc-tekort { background: #ffebee; color: #b71c1c; }
-        .pc-onderhoud { background: #f3f4f6; color: #4b5563; font-weight: 500; }
+        .pc-onderhoud { background: #eceff1; color: #455a64; }
+        .pc-info { display: inline-block; font-size: .75rem; color: #6b7280; margin-left: .2rem; white-space: nowrap; }
         .pc-te-laat { color: #c62828; font-weight: 600; }
     </style>
     <div class="card mb-3">
@@ -107,7 +111,7 @@
             @foreach($perContract as $pc)
                 @php
                     $st = $statusLabel[$pc['status']];
-                    $stAantal = $pc['status'] === 'tekort' ? ': '.$pc['tekort'].' st' : ($pc['status'] === 'aanvragen' ? ': '.$pc['aanvragen'].' st' : '');
+                    $stAantal = $pc['status'] === 'tekort' ? ': '.$pc['tekort'].' st' : ($pc['status'] === 'aanvragen' ? ': '.$pc['aanvragen'].' st' : ($pc['status'] === 'werkplaats' ? ': '.$pc['onderhoud'].' st' : ''));
                 @endphp
                 <div class="list-group-item pc-contract st-{{ $pc['status'] }} py-3">
                     <div class="d-flex flex-wrap gap-3 align-items-start">
@@ -138,7 +142,7 @@
                                             <td class="text-nowrap small text-muted" style="width:6.5rem">{{ $l['leverdatum'] && $l['leverdatum'] !== $pc['leverdatum'] ? dmy($l['leverdatum']) : '' }}</td>
                                             <td>
                                                 @foreach($l['verdeling'] as $soort => $n)
-                                                    <span class="pc-deel {{ $deelLabel[$soort][0] }}">{{ $n }} {{ $deelLabel[$soort][1] }}@if($soort === 'eigen' && !empty($l['eigen_uit_onderhoud'])) <span class="fw-normal">(waarvan {{ $l['eigen_uit_onderhoud'] }} uit onderhoud)</span>@endif</span>
+                                                    <span class="pc-deel {{ $deelLabel[$soort][0] }}">{{ $n }} {{ $deelLabel[$soort][1] }}</span>
                                                     @if($soort === 'aanvragen' && !empty($l['aanvragen_bij']))
                                                         <span class="small text-nowrap me-1">bij
                                                             @foreach($l['aanvragen_bij'] as $d => $x)
@@ -147,8 +151,8 @@
                                                         </span>
                                                     @endif
                                                 @endforeach
-                                                @if(!empty($l['onderhoud_eigen']))
-                                                    <span class="pc-deel pc-onderhoud" title="{{ $opties['onderhoud'] === '1' ? 'Telt mee: eerst beschikbaar, dan deze machines (werkplaats nakijken), pas daarna aanvragen bij een ander depot.' : 'Telt nu niet mee in de aantallen. Zet bovenaan &quot;eerst werkplaats&quot; aan om ze mee te rekenen.' }}"><i class="bi bi-wrench me-1"></i>{{ $l['onderhoud_eigen'] }} in onderhoud bij {{ $eigenNaam }}{{ $opties['onderhoud'] === '1' ? '' : ' (telt niet mee)' }}</span>
+                                                @if(!empty($l['onderhoud_eigen']) && $opties['onderhoud'] !== '1')
+                                                    <span class="pc-info" title="Telt nu niet mee. Zet bovenaan &quot;eerst werkplaats&quot; aan om ze mee te rekenen."><i class="bi bi-wrench me-1"></i>{{ $l['onderhoud_eigen'] }} in onderhoud bij {{ $eigenNaam }} (telt niet mee)</span>
                                                 @endif
                                             </td>
                                         </tr>

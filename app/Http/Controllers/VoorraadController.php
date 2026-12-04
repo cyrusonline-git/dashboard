@@ -269,7 +269,7 @@ class VoorraadController extends Controller
                 }
                 $prio++;
                 $uit[] = [$prio, $l['leverdatum'] ?: $pc['leverdatum'], $pc['contract_number'], $pc['klant'], $sub, $l['omschrijving'],
-                    (int) $l['nodig'], ($v['eigen'] ?? 0) - ($l['eigen_uit_onderhoud'] ?? 0), $aantal, ''];
+                    (int) $l['nodig'], $v['eigen'] ?? 0, $aantal, ''];
                 $kleuren[] = ($pc['dagen'] ?? 99) < 0 ? 'rood' : (($pc['dagen'] ?? 99) <= 3 ? 'geel' : '');
             }
         }
@@ -342,6 +342,21 @@ class VoorraadController extends Controller
             $eigenNeem = $verdeling['eigen'] ?? 0;
             $eigenBeschikbaarOver = $potjes[$sub]['eigen'] + $eigenNeem - ($potjes[$sub]['eigen_uit_onderhoud'] ?? 0);
             $uitOnderhoud = max(0, min($eigenNeem, $eigenNeem - max(0, $eigenBeschikbaarOver)));
+            // Groen = direct te picken (beschikbaar), grijs = in onderhoud (werkplaats), geel = aanvragen (Wim 04-12-2026)
+            if ($uitOnderhoud > 0) {
+                $nieuw = [];
+                foreach ($verdeling as $soort => $n) {
+                    if ($soort === 'eigen') {
+                        if ($n - $uitOnderhoud > 0) {
+                            $nieuw['eigen'] = $n - $uitOnderhoud;
+                        }
+                        $nieuw['onderhoud'] = $uitOnderhoud;
+                    } else {
+                        $nieuw[$soort] = $n;
+                    }
+                }
+                $verdeling = $nieuw;
+            }
             $perContract[(string) $l['contract_number']][] = $l + ['verdeling' => $verdeling, 'aanvragen_bij' => $bij,
                 'eigen_uit_onderhoud' => $uitOnderhoud, 'onderhoud_eigen' => $potjes[$sub]['onderhoud_eigen'] ?? 0];
         }
@@ -374,7 +389,8 @@ class VoorraadController extends Controller
                 'tekort' => $tekort,
                 'aanvragen' => $aanvragen,
                 'wacht' => $wacht,
-                'status' => ! $rg ? 'toegekend' : ($tekort ? 'tekort' : ($aanvragen ? 'aanvragen' : ($wacht ? 'wacht' : 'geregeld'))),
+                'onderhoud' => $som('onderhoud'),
+                'status' => ! $rg ? 'toegekend' : ($tekort ? 'tekort' : ($aanvragen ? 'aanvragen' : ($wacht ? 'wacht' : ($som('onderhoud') ? 'werkplaats' : 'geregeld')))),
             ];
         }
         usort($uit, fn ($a, $b) => [$a['leverdatum'] ?? '9999-12-31', $a['contract_number']] <=> [$b['leverdatum'] ?? '9999-12-31', $b['contract_number']]);
