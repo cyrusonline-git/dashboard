@@ -101,7 +101,11 @@
     </style>
     <div class="card mb-3">
         <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <span><i class="bi bi-calendar3 me-2 text-boels"></i>Per contract <span class="text-muted fw-normal small">op volgorde van leverdatum. De voorraad gaat eerst naar wat het eerst geleverd moet worden.</span></span>
+            @if(($c['soort'] ?? '') === 'project')
+                <span><i class="bi bi-calendar3 me-2 text-boels"></i>Per contract <span class="text-muted fw-normal small">op volgorde van leverdatum. De voorraad gaat eerst naar wat het eerst geleverd moet worden.</span></span>
+            @else
+                <span><i class="bi bi-calendar3 me-2 text-boels"></i>Contract <span class="text-muted fw-normal small">per regel: direct te picken, uit onderhoud, ander depot of nergens beschikbaar.</span></span>
+            @endif
             <span class="small">
                 @foreach($deelLabel as [$kl, $txt])
                     <span class="pc-deel {{ $kl }}">{{ $txt }}</span>
@@ -173,7 +177,7 @@
 
     {{-- Order compleet? per subgroep --}}
     <div class="card mb-3">
-        <div class="card-header"><i class="bi bi-clipboard-check me-2 text-boels"></i>{{ !empty($perContract) ? 'Totaal per subgroep' : 'Order compleet?' }} <span class="text-muted fw-normal small">{{ !empty($perContract) ? 'alle contracten van het project samen; hier en hieronder maak je de aanvragen' : 'per subgroep, alleen regels die nog niet toegekend zijn' }}</span></div>
+        <div class="card-header"><i class="bi bi-clipboard-check me-2 text-boels"></i>{{ ($c['soort'] ?? '') === 'project' ? 'Totaal per subgroep' : 'Per subgroep' }} <span class="text-muted fw-normal small">{{ ($c['soort'] ?? '') === 'project' ? 'alle contracten van het project samen; hier en hieronder maak je de aanvragen' : 'alleen regels die nog niet toegekend zijn; hier en hieronder maak je de aanvragen' }}</span></div>
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
                 <thead><tr><th>Subgroep</th><th class="text-end">Nodig</th><th>{{ $eigenNaam }}</th><th class="text-end">Direct te picken</th><th class="text-end">Onderhoud</th><th class="text-end">Toegezegd</th><th class="text-end">Wacht</th><th class="text-end">Nog te regelen</th><th>Advies: aanvragen bij</th></tr></thead>

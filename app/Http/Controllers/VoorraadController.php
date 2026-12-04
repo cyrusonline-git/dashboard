@@ -226,14 +226,6 @@ class VoorraadController extends Controller
         $rijen = $this->rijenVan($check, $perSub);
         $eigen = (string) ($check['eigen_depot'] ?? setting('voorraad_depot', '759'));
 
-        // Eén contract: de subgroepen als regels van dat contract, zodat de verdeling hetzelfde werkt als bij een project
-        if (($check['soort'] ?? '') !== 'project') {
-            $kop = $check['kop'][0] ?? [];
-            $check['soort'] = 'project';
-            $check['kop'] = [$kop + ['contract_number' => $nr]];
-            $check['contract_regels'] = collect($check['subgroepen'] ?? [])->map(fn ($r) => ['contract_number' => (string) ($kop['contract_number'] ?? $nr),
-                'subgroep' => (string) $r['subgroep'], 'omschrijving' => $r['omschrijving'] ?? '', 'nodig' => (int) $r['nodig'], 'leverdatum' => $kop['leverdatum'] ?? null])->all();
-        }
         $perContract = $this->perContract($check, $rijen);
 
         // Machines in onderhoud/reparatie in het eigen depot: alleen om het aantal te begrenzen (nummers gaan niet in de lijst)
@@ -283,7 +275,8 @@ class VoorraadController extends Controller
 
     private function perContract(array $check, \Illuminate\Support\Collection $rijen): array
     {
-        if (($check['soort'] ?? '') !== 'project' || empty($check['gevonden']) || ! array_key_exists('contract_regels', $check)) {
+        // Ook bij één contract dezelfde weergave als bij een project (Wim 04-12-2026)
+        if (empty($check['gevonden']) || ! array_key_exists('contract_regels', $check)) {
             return [];
         }
         $regels = collect($check['contract_regels'] ?? []);

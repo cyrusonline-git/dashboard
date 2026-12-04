@@ -15,6 +15,7 @@
         .wb-balk { display: flex; align-items: center; gap: 1em; margin-bottom: .9em; }
         .wb-logo { width: 2.4em; height: 2.4em; border-radius: .6em; background: #ff6600; color: #fff; font: 700 1.6em/2.4em Arial, Helvetica, sans-serif; text-align: center; font-size: 1em; display: flex; align-items: center; justify-content: center; }
         .wb-logo b { font-size: 1.5em; }
+        .wb-logo-img { height: 3.4em; width: auto; display: block; border-radius: .35em; }
         .wb-balk h1 { font-size: 1.9em; font-weight: 700; letter-spacing: -.03em; margin: 0; line-height: 1; }
         .wb-balk .sub { color: var(--wb-tekst-2); font-size: .9em; margin-top: .2em; }
         .wb-klok { margin-left: auto; text-align: right; }
@@ -34,7 +35,7 @@
 <body>
 <div class="wb tv">
     <header class="wb-balk">
-        <div class="wb-logo" aria-hidden="true"><b>B</b></div>
+        <img class="wb-logo-img" src="{{ asset('images/boels-industrial.png') }}" alt="Boels Industrial">
         <div>
             <h1>Werkplaats</h1>
             <div class="sub">Wat moet er nagekeken worden · depot {{ $b['depot'] }} · komende {{ $b['horizon'] }} dagen</div>
