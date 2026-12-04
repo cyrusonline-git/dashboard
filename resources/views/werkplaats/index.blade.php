@@ -58,7 +58,7 @@
                 @forelse($b['controle'] as $x)
                     <tr class="{{ $x['onderhoud'] + $x['reparatie'] > 0 ? 'wp' : ($x['tekort'] > 0 ? 'te' : '') }}">
                         <td>{{ $x['leverdatum'] ? dmy($x['leverdatum']) : '—' }}</td>
-                        <td>{{ $x['contract_number'] }}</td>
+                        <td>{{ $x['contract_number'] }}@if($x['offerte']) <span class="wb-chip" style="font-size:.8em;padding:.05em .5em">offerte</span>@endif</td>
                         <td>{{ $x['klant'] }}</td>
                         <td>{{ $x['subgroep'] }}</td>
                         <td>{{ $x['omschrijving'] }}</td>

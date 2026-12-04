@@ -98,7 +98,7 @@ class Werkplaatsbord
                 if ($wp > 0 && (! $lev || $lev <= $tot7)) {
                     $zeven[(string) $r['subgroep']] = ($zeven[(string) $r['subgroep']] ?? 0) + $wp;
                 }
-                $controle[] = ['leverdatum' => $lev, 'contract_number' => $c['contract_number'], 'klant' => $c['klant'] ?? null,
+                $controle[] = ['leverdatum' => $lev, 'contract_number' => $c['contract_number'], 'klant' => $c['klant'] ?? null, 'offerte' => (bool) ($c['offerte'] ?? false),
                     'subgroep' => (string) $r['subgroep'], 'omschrijving' => $r['omschrijving'] ?? '', 'nodig' => (int) $r['nodig'],
                     'beschikbaar' => (int) ($r['uit_beschikbaar'] ?? 0), 'onderhoud' => (int) ($r['uit_onderhoud'] ?? 0),
                     'reparatie' => (int) ($r['uit_reparatie'] ?? 0), 'tekort' => (int) ($r['tekort'] ?? 0)];
@@ -135,6 +135,7 @@ class Werkplaatsbord
             $open = array_sum(array_column($regels, 'open'));
             $contracten[] = [
                 'contract_number' => $c['contract_number'], 'klant' => $c['klant'] ?? null, 'aflevering' => $c['aflevering'] ?? null,
+                'offerte' => (bool) ($c['offerte'] ?? false),
                 'leverdatum' => $lev, 'dagen' => $dagen, 'wanneer' => self::wanneer($dagen),
                 'urgentie' => $dagen === null ? 'later' : ($dagen < 0 ? 'te_laat' : ($dagen <= 1 ? 'nu' : ($dagen <= 3 ? 'binnenkort' : 'later'))),
                 'regels' => $regels, 'werkplaats' => array_sum(array_column($regels, 'werkplaats')),

@@ -25,7 +25,7 @@
                     <div style="min-width:0">
                         <div class="wb-datum">{{ $c['leverdatum'] ? \Carbon\Carbon::parse($c['leverdatum'])->locale('nl')->isoFormat('dd D MMM') : '—' }}<span class="wb-wanneer">{{ $c['wanneer'] }}</span></div>
                         <div class="wb-klant">{{ $c['klant'] ?: 'Klant onbekend' }}@if($c['aflevering']) · {{ $c['aflevering'] }}@endif</div>
-                        <div class="wb-contractnr">Contract {{ $c['contract_number'] }}</div>
+                        <div class="wb-contractnr">{{ $c['offerte'] ? 'Offerte' : 'Contract' }} {{ $c['contract_number'] }} @if($c['offerte'])<span class="wb-chip" style="font-size:.85em;padding:.1em .55em;margin-left:.3em">offerte</span>@endif</div>
                     </div>
                     <div class="wb-teller">
                         <div class="n">{{ $c['nagekeken'] }}<small> / {{ $c['werkplaats'] }}</small></div>
