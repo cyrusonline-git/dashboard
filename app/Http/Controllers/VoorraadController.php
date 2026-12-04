@@ -110,7 +110,6 @@ class VoorraadController extends Controller
                 'voorstel' => max(0, $advies - $al),
             ];
         })->filter(fn ($r) => $r['vrij'] > 0 || $r['advies'] > 0)->sortByDesc('voorstel')->values();
-        $depots = $check['depots'] ?? [];
         $eigen = $check['eigen_depot'];
 
         return view('voorraad.nieuw', [
@@ -146,7 +145,6 @@ class VoorraadController extends Controller
             return back()->withInput()->with('fout', 'Vink minstens één subgroep aan met een aantal.');
         }
         $check = $core->api('/api/voorraad/contracten/'.$nr, $this->opties($request), 60) ?? [];
-        $depots = $check['depots'] ?? [];
         $eigen = (string) ($check['eigen_depot'] ?? substr($nr, 0, 3));
         $gebruiker = core_gebruiker() ?? [];
         $cc = collect([$depots[$eigen]['email'] ?? null, $gebruiker['email'] ?? null, setting('voorraad_mail_cc')])
@@ -226,7 +224,6 @@ class VoorraadController extends Controller
         [, $perSub] = $this->aanvragenVoor($nr);
         $rijen = $this->rijenVan($check, $perSub);
         $eigen = (string) ($check['eigen_depot'] ?? setting('voorraad_depot', '759'));
-        $depots = $check['depots'] ?? [];
 
         // Eén contract: de subgroepen als regels van dat contract, zodat de verdeling hetzelfde werkt als bij een project
         if (($check['soort'] ?? '') !== 'project') {
@@ -238,25 +235,24 @@ class VoorraadController extends Controller
         }
         $perContract = $this->perContract($check, $rijen);
 
+        // Machines in onderhoud/reparatie in het eigen depot: alleen om het aantal te begrenzen (nummers gaan niet in de lijst)
         $groepen = collect($perContract)->flatMap(fn ($pc) => array_column($pc['regels'], 'subgroep'))->unique()->values()->all();
         $machines = $groepen ? ($core->api('/api/vloot/machines', ['depot' => $eigen, 'groepen' => implode(',', $groepen)], 120)['data'] ?? []) : [];
         $pool = collect($machines)->map(fn ($ms) => array_values($ms))->all();
 
+        // Alleen aantallen per subgroep (Wim 04-12-2026): geen machinenummers en geen "aanvragen bij"-opmerking,
+        // de werkplaats moet sleutelen. Aantal = wat nodig is, begrensd door wat er in onderhoud/reparatie staat.
         $kolommen = [
             ['titel' => 'Prio', 'breedte' => 6, 'type' => 'getal'],
             ['titel' => 'Leverdatum', 'breedte' => 12, 'type' => 'datum'],
             ['titel' => 'Contract', 'breedte' => 12],
             ['titel' => 'Klant', 'breedte' => 28],
             ['titel' => 'Subgroep', 'breedte' => 10],
-            ['titel' => 'Omschrijving', 'breedte' => 34],
-            ['titel' => 'Nodig op contract', 'breedte' => 10, 'type' => 'getal'],
+            ['titel' => 'Omschrijving', 'breedte' => 38],
+            ['titel' => 'Nodig op contract', 'breedte' => 11, 'type' => 'getal'],
             ['titel' => 'Uit eigen voorraad (beschikbaar)', 'breedte' => 14, 'type' => 'getal'],
-            ['titel' => 'Nodig uit werkplaats', 'breedte' => 12, 'type' => 'getal'],
-            ['titel' => 'Machinenummer', 'breedte' => 16],
-            ['titel' => 'Status', 'breedte' => 14],
-            ['titel' => 'Locatie', 'breedte' => 12],
-            ['titel' => 'Opmerking', 'breedte' => 44],
-            ['titel' => 'Klaar (paraaf)', 'breedte' => 12],
+            ['titel' => 'Na te kijken (aantal)', 'breedte' => 12, 'type' => 'getal'],
+            ['titel' => 'Klaar (paraaf)', 'breedte' => 14],
         ];
         $uit = [];
         $kleuren = [];
@@ -264,30 +260,21 @@ class VoorraadController extends Controller
         foreach ($perContract as $pc) {
             foreach ($pc['regels'] as $l) {
                 $v = $l['verdeling'];
-                $uitEigenBeschikbaar = ($v['eigen'] ?? 0) - ($l['eigen_uit_onderhoud'] ?? 0);
                 $nodigWp = ($l['eigen_uit_onderhoud'] ?? 0) + ($v['aanvragen'] ?? 0) + ($v['tekort'] ?? 0);
-                if ($nodigWp <= 0) {
+                $sub = (string) $l['subgroep'];
+                $pool[$sub] ??= [];
+                $aantal = count(array_splice($pool[$sub], 0, $nodigWp));
+                if ($aantal <= 0) {
                     continue;
                 }
                 $prio++;
-                $sub = (string) $l['subgroep'];
-                $pool[$sub] ??= [];
-                $neem = array_splice($pool[$sub], 0, $nodigWp);
-                $bij = collect($l['aanvragen_bij'] ?? [])->map(fn ($n, $d) => ($depots[$d]['naam'] ?? $d).': '.$n)->implode(', ');
-                $basis = [$prio, $l['leverdatum'] ?: $pc['leverdatum'], $pc['contract_number'], $pc['klant'], $sub, $l['omschrijving'], (int) $l['nodig'], $uitEigenBeschikbaar, $nodigWp];
-                $kleur = ($pc['dagen'] ?? 99) < 0 ? 'rood' : (($pc['dagen'] ?? 99) <= 3 ? 'geel' : '');
-                foreach ($neem as $m) {
-                    $uit[] = array_merge($basis, [$m['item_number'], $m['status'] ?? $m['status_key'], $m['location'] ?? '', $bij ? 'Lukt nakijken niet op tijd? Dan aanvragen bij '.$bij : '', '']);
-                    $kleuren[] = $kleur;
-                }
-                if (($tekortWp = $nodigWp - count($neem)) > 0) {
-                    $uit[] = array_merge($basis, ['', '', '', $tekortWp.' st: geen machine meer in onderhoud/reparatie bij '.($depots[$eigen]['naam'] ?? $eigen).($bij ? '; aanvragen bij '.$bij : '; aanvragen of inkopen'), '']);
-                    $kleuren[] = $kleur;
-                }
+                $uit[] = [$prio, $l['leverdatum'] ?: $pc['leverdatum'], $pc['contract_number'], $pc['klant'], $sub, $l['omschrijving'],
+                    (int) $l['nodig'], ($v['eigen'] ?? 0) - ($l['eigen_uit_onderhoud'] ?? 0), $aantal, ''];
+                $kleuren[] = ($pc['dagen'] ?? 99) < 0 ? 'rood' : (($pc['dagen'] ?? 99) <= 3 ? 'geel' : '');
             }
         }
         if (! $uit) {
-            $uit[] = ['', null, '', '', '', 'Niets na te kijken: alles komt uit eigen beschikbare voorraad, toezeggingen of lopende aanvragen.', '', '', '', '', '', '', '', ''];
+            $uit[] = ['', null, '', '', '', 'Niets na te kijken voor deze order.', '', '', '', ''];
         }
 
         return \App\Support\Xlsx::download('werkplaatslijst-'.$nr, 'Werkplaats '.$nr, $kolommen, $uit, $kleuren);
