@@ -40,7 +40,7 @@
             ['Direct te picken', $totaal['uit_eigen'] - $totaal['uit_onderhoud'], 'bi-house-check', '#2e7d32', 'beschikbaar in '.$eigenNaam],
             ['In onderhoud', $totaal['uit_onderhoud'], 'bi-wrench', '#78909c', 'werkplaats nakijken ('.$eigenNaam.')'],
             ['Ander depot', $totaal['toegezegd'] + $totaal['wacht'] + max(0, $totaal['nog'] - $totaal['tekort']), 'bi-truck', '#f9a825', $totaal['toegezegd'].' toegezegd · '.$totaal['wacht'].' wacht · '.max(0, $totaal['nog'] - $totaal['tekort']).' aan te vragen'],
-            ['Nergens beschikbaar', $totaal['tekort'], 'bi-x-octagon', $totaal['tekort'] ? '#c62828' : '#2e7d32', $totaal['nog'] ? ($totaal['tekort'] ? 'inkopen of later leveren' : 'niets tekort') : 'order compleet'],
+            ['Nergens beschikbaar', $totaal['tekort'], 'bi-x-octagon', $totaal['tekort'] ? '#c62828' : ($totaal['nog'] ? '#90a4ae' : '#2e7d32'), $totaal['nog'] ? ($totaal['tekort'] ? 'inkopen of later leveren' : 'niets tekort, wel nog aanvragen') : 'order compleet'],
         ];
         @endphp
         @foreach($tegels as [$label, $waarde, $icoon, $kleur, $sub])
