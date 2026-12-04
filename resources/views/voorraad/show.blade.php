@@ -36,10 +36,11 @@
         @php
         $tegels = [
             ['Nog niet toegekend', $totaal['nodig'], 'bi-boxes', '#455a64', ($c['telling']['stuks_toegekend_of_geleverd'] ?? 0).' st al toegekend of geleverd'],
-            ['Uit eigen depot', $totaal['uit_eigen'], 'bi-house-check', '#2e7d32', $eigenNaam],
-            ['Toegezegd door collega\'s', $totaal['toegezegd'], 'bi-hand-thumbs-up', '#00897b', 'via aanvragen'],
-            ['Wacht op reactie', $totaal['wacht'], 'bi-hourglass-split', '#ef6c00', 'aangevraagd, nog geen antwoord'],
-            ['Nog te regelen', $totaal['nog'], 'bi-exclamation-diamond', $totaal['nog'] ? '#c62828' : '#2e7d32', $totaal['nog'] ? ($totaal['tekort'] ? $totaal['tekort'].' st nergens beschikbaar' : 'aan te vragen hieronder') : 'order compleet'],
+            // Volgorde (Wim 04-12-2026): direct te picken → in onderhoud → ander depot → nergens beschikbaar
+            ['Direct te picken', $totaal['uit_eigen'] - $totaal['uit_onderhoud'], 'bi-house-check', '#2e7d32', 'beschikbaar in '.$eigenNaam],
+            ['In onderhoud', $totaal['uit_onderhoud'], 'bi-wrench', '#78909c', 'werkplaats nakijken ('.$eigenNaam.')'],
+            ['Ander depot', $totaal['toegezegd'] + $totaal['wacht'] + max(0, $totaal['nog'] - $totaal['tekort']), 'bi-truck', '#f9a825', $totaal['toegezegd'].' toegezegd · '.$totaal['wacht'].' wacht · '.max(0, $totaal['nog'] - $totaal['tekort']).' aan te vragen'],
+            ['Nergens beschikbaar', $totaal['tekort'], 'bi-x-octagon', $totaal['tekort'] ? '#c62828' : '#2e7d32', $totaal['nog'] ? ($totaal['tekort'] ? 'inkopen of later leveren' : 'niets tekort') : 'order compleet'],
         ];
         @endphp
         @foreach($tegels as [$label, $waarde, $icoon, $kleur, $sub])
@@ -175,7 +176,7 @@
         <div class="card-header"><i class="bi bi-clipboard-check me-2 text-boels"></i>{{ !empty($perContract) ? 'Totaal per subgroep' : 'Order compleet?' }} <span class="text-muted fw-normal small">{{ !empty($perContract) ? 'alle contracten van het project samen; hier en hieronder maak je de aanvragen' : 'per subgroep, alleen regels die nog niet toegekend zijn' }}</span></div>
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
-                <thead><tr><th>Subgroep</th><th class="text-end">Nodig</th><th>{{ $eigenNaam }}</th><th class="text-end">Uit eigen</th><th class="text-end">Toegezegd</th><th class="text-end">Wacht</th><th class="text-end">Nog te regelen</th><th>Advies: aanvragen bij</th></tr></thead>
+                <thead><tr><th>Subgroep</th><th class="text-end">Nodig</th><th>{{ $eigenNaam }}</th><th class="text-end">Direct te picken</th><th class="text-end">Onderhoud</th><th class="text-end">Toegezegd</th><th class="text-end">Wacht</th><th class="text-end">Nog te regelen</th><th>Advies: aanvragen bij</th></tr></thead>
                 <tbody>
                 @forelse($rijen as $r)
                     @php $rijKleur = $r['nog_te_regelen'] === 0 ? 'table-success' : ($r['tekort'] > 0 && empty($r['advies']) ? 'table-danger' : ''); @endphp
@@ -194,7 +195,8 @@
                             @if($r['eigen']['onderhoud'])<div class="text-muted">{{ $r['eigen']['onderhoud'] }} in onderhoud</div>@endif
                             @if($r['eigen']['onderweg'])<div class="text-muted">{{ $r['eigen']['onderweg'] }} onderweg</div>@endif
                         </td>
-                        <td class="text-end">{{ $r['uit_eigen'] ?: '—' }}@if($r['uit_eigen_onderhoud'])<div class="small text-muted">{{ $r['uit_eigen_onderhoud'] }} uit onderhoud</div>@endif</td>
+                        <td class="text-end {{ $r['uit_eigen'] - $r['uit_eigen_onderhoud'] ? 'text-success fw-semibold' : 'text-muted' }}">{{ ($r['uit_eigen'] - $r['uit_eigen_onderhoud']) ?: '—' }}</td>
+                        <td class="text-end {{ $r['uit_eigen_onderhoud'] ? 'fw-semibold' : 'text-muted' }}" style="{{ $r['uit_eigen_onderhoud'] ? 'color:#546e7a' : '' }}">{{ $r['uit_eigen_onderhoud'] ?: '—' }}</td>
                         <td class="text-end {{ $r['toegezegd'] ? 'text-success fw-semibold' : 'text-muted' }}">{{ $r['toegezegd'] ?: '—' }}</td>
                         <td class="text-end {{ $r['wacht'] ? 'text-warning fw-semibold' : 'text-muted' }}">{{ $r['wacht'] ?: '—' }}</td>
                         <td class="text-end fw-bold {{ $r['nog_te_regelen'] ? 'text-danger' : 'text-success' }}">{{ $r['nog_te_regelen'] ?: '✓' }}</td>
@@ -210,7 +212,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="text-center text-muted py-4">Niets te zoeken: alle huurregels zijn toegekend.</td></tr>
+                    <tr><td colspan="9" class="text-center text-muted py-4">Niets te zoeken: alle huurregels zijn toegekend.</td></tr>
                 @endforelse
                 </tbody>
             </table>

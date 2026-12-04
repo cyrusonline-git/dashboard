@@ -80,6 +80,7 @@ class VoorraadController extends Controller
             'totaal' => [
                 'nodig' => $rijen->sum('nodig'),
                 'uit_eigen' => $rijen->sum('uit_eigen'),
+                'uit_onderhoud' => $rijen->sum(fn ($r) => (int) ($r['uit_eigen_onderhoud'] ?? 0)),
                 'toegezegd' => $rijen->sum('toegezegd'),
                 'wacht' => $rijen->sum('wacht'),
                 'nog' => $rijen->sum('nog_te_regelen'),
