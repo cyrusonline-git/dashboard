@@ -27,7 +27,7 @@ class WerkplaatsbordController extends Controller
             'monteurs' => Rollen::magToewijzen() ? $bord->monteurs() : [],
             'magToewijzen' => Rollen::magToewijzen(),
             'magNakijken' => Rollen::magNakijken(),
-            'schermUrl' => Rollen::magToewijzen() && setting('werkplaatsbord_sleutel') ? route('werkplaats.scherm', setting('werkplaatsbord_sleutel')) : null,
+            'schermUrl' => Rollen::magToewijzen() && setting('werkplaatsbord_sleutel') ? route('werkplaats.tv', setting('werkplaatsbord_sleutel')) : null,
         ]);
     }
 
@@ -134,7 +134,13 @@ class WerkplaatsbordController extends Controller
     public function sleutel(Request $request)
     {
         abort_unless(Rollen::magToewijzen(), 403);
-        Setting::set('werkplaatsbord_sleutel', Str::random(40));
+        // Korte code die je op een TV-afstandsbediening kunt intikken (geen 0/O/1/I/L); alleen-lezen bord (Wim 04-12-2026)
+        $tekens = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        $code = '';
+        for ($i = 0; $i < 8; $i++) {
+            $code .= $tekens[random_int(0, strlen($tekens) - 1)];
+        }
+        Setting::set('werkplaatsbord_sleutel', $code);
         audit('werkplaats.scherm_sleutel');
 
         return redirect()->route('werkplaats.bord')->with('ok', 'Nieuwe TV-link gemaakt. De oude link werkt niet meer.');
@@ -143,7 +149,7 @@ class WerkplaatsbordController extends Controller
     private function sleutelOk(string $sleutel): void
     {
         $goed = (string) setting('werkplaatsbord_sleutel', '');
-        abort_unless($goed !== '' && strlen($sleutel) >= 30 && hash_equals($goed, $sleutel), 403);
+        abort_unless($goed !== '' && strlen($sleutel) >= 8 && hash_equals(strtoupper($goed), strtoupper($sleutel)), 403);
     }
 
     private function terug(Request $request, string $melding, string $soort = 'ok')

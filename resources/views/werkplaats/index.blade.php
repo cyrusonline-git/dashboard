@@ -10,7 +10,7 @@
         .wb-titel { font-size: clamp(1.9rem, 3.2vw, 2.4rem); font-weight: 700; letter-spacing: -.028em; line-height: 1.08; margin: .25rem 0 .3rem; }
         .wb-subtitel { color: #6e6e73; font-size: 1rem; margin: 0; max-width: 54rem; }
         .wb-tv { background: #fff; border-radius: 14px; padding: .8rem 1rem; margin-bottom: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,.04); display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; font-size: .9rem; }
-        .wb-tv code { user-select: all; font-size: .8rem; }
+        
     </style>
 @endpush
 @section('inhoud')
@@ -31,8 +31,11 @@
         <div class="wb-tv">
             <i class="bi bi-tv" style="font-size:1.2rem;color:#ff6600"></i>
             @if($schermUrl)
-                <span><strong>TV-link</strong> (open deze in de browser van de TV, geen login nodig):</span>
-                <code id="wbLink">{{ $schermUrl }}</code>
+                <div style="flex:1;min-width:16rem">
+                    <div style="font-size:.8rem;color:#6e6e73;font-weight:600">TV-LINK · tik dit in de browser van de TV (geen login nodig)</div>
+                    <div id="wbLink" style="font-size:1.5rem;font-weight:700;letter-spacing:-.01em;user-select:all;font-variant-numeric:tabular-nums">{{ $schermUrl }}</div>
+                </div>
+                <a href="{{ $schermUrl }}" target="_blank" rel="noopener" class="wb-knop oranje"><i class="bi bi-box-arrow-up-right"></i>Openen</a>
                 <button type="button" class="wb-knop" onclick="navigator.clipboard.writeText(document.getElementById('wbLink').textContent).then(()=>{this.innerHTML='<i class=&quot;bi bi-check-lg&quot;></i>Gekopieerd'})"><i class="bi bi-clipboard"></i>Kopiëren</button>
                 <form method="post" action="{{ route('werkplaats.sleutel') }}" class="m-0" onsubmit="return confirm('Nieuwe TV-link maken? De oude link werkt dan niet meer.')">@csrf<button class="wb-knop"><i class="bi bi-arrow-repeat"></i>Nieuwe link</button></form>
             @else

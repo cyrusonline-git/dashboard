@@ -17,6 +17,8 @@ Route::middleware('signed')->group(function () {
 // Werkplaatsbord op de TV: geheime link (sleutel in de URL), alleen lezen, zonder CORE-login (Wim 04-12-2026)
 Route::get('/werkplaats/scherm/{sleutel}', [\App\Http\Controllers\WerkplaatsbordController::class, 'scherm'])->name('werkplaats.scherm');
 Route::get('/werkplaats/scherm/{sleutel}/data', [\App\Http\Controllers\WerkplaatsbordController::class, 'schermData'])->name('werkplaats.scherm.data');
+// Korte TV-link: dashboard.sorai.nl/tv/CODE (zelfde scherm)
+Route::get('/tv/{sleutel}', [\App\Http\Controllers\WerkplaatsbordController::class, 'scherm'])->name('werkplaats.tv');
 
 // Alles achter de CORE-login (middleware 'core' = cookie-relay naar Boels CORE)
 Route::middleware('core')->group(function () {
