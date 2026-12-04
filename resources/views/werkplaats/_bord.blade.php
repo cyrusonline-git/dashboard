@@ -18,39 +18,37 @@
 @else
 <section>
     <div class="wb-kolomkop"><h2>Per contract</h2><span>op volgorde van leverdatum · alleen wat niet direct te picken is in {{ $b['depot'] }} en uit onderhoud/reparatie moet komen</span></div>
-    <div class="wb-contracten" id="wbContracten">
+    <div class="wb-lijst" id="wbContracten">
+        <div class="wb-lijstkop"><span>Aantal</span><span>Artikel</span><span>Nagekeken</span><span title="Totaal van deze subgroep voor alle orders t/m 7 dagen">7 dagen</span><span>Wie</span></div>
         @foreach($b['contracten'] as $c)
-            <article class="wb-kaart {{ $c['klaar'] ? 'klaar' : $c['urgentie'] }}">
-                <div class="wb-kaart-kop">
-                    <div style="min-width:0">
-                        <div class="wb-datum">{{ $c['leverdatum'] ? \Carbon\Carbon::parse($c['leverdatum'])->locale('nl')->isoFormat('dd D MMM') : '—' }}<span class="wb-wanneer">{{ $c['wanneer'] }}</span></div>
-                        <div class="wb-klant">{{ $c['klant'] ?: 'Klant onbekend' }}@if($c['aflevering']) · {{ $c['aflevering'] }}@endif</div>
-                        <div class="wb-contractnr">{{ $c['offerte'] ? 'Offerte' : 'Contract' }} {{ $c['contract_number'] }} @if($c['offerte'])<span class="wb-chip" style="font-size:.85em;padding:.1em .55em;margin-left:.3em">offerte</span>@endif</div>
-                    </div>
-                    <div class="wb-teller">
-                        <div class="n">{{ $c['nagekeken'] }}<small> / {{ $c['werkplaats'] }}</small></div>
-                        <div class="t">{{ $c['klaar'] ? 'klaar' : 'nagekeken' }}</div>
-                    </div>
+            <div class="wb-groep {{ $c['klaar'] ? 'klaar' : $c['urgentie'] }}">
+                <div class="wb-groepkop">
+                    <span class="wb-datum">{{ $c['leverdatum'] ? \Carbon\Carbon::parse($c['leverdatum'])->locale('nl')->isoFormat('dd D MMM') : '—' }}</span>
+                    <span class="wb-wanneer">{{ $c['wanneer'] }}</span>
+                    <span class="wb-klant">{{ $c['klant'] ?: 'Klant onbekend' }}@if($c['aflevering']) · {{ $c['aflevering'] }}@endif</span>
+                    <span class="wb-contractnr">{{ $c['contract_number'] }}</span>
+                    <span class="wb-groepteller">{{ $c['nagekeken'] }}<small> / {{ $c['werkplaats'] }} nagekeken</small></span>
                 </div>
                 @foreach($c['regels'] as $r)
-                    <div class="wb-regel">
+                    <div class="wb-rij {{ $r['status'] }}">
                         <div class="wb-aantal">{{ $r['werkplaats'] }}<small>×</small></div>
                         <div class="wb-wat">
-                            <div class="naam" title="{{ $r['omschrijving'] }}">{{ $r['omschrijving'] ?: $r['subgroep'] }}</div>
-                            <div class="code">{{ $r['subgroep'] }}@if($r['reparatie']) · {{ $r['reparatie'] }} uit reparatie @endif</div>
-                            @if($r['werkplaats'] <= 16)
-                                <div class="wb-pips" aria-label="{{ $r['nagekeken'] }} van {{ $r['werkplaats'] }} nagekeken">
+                            <span class="naam" title="{{ $r['omschrijving'] }}">{{ $r['omschrijving'] ?: $r['subgroep'] }}</span>
+                            <span class="code">{{ $r['subgroep'] }}@if($r['reparatie']) · {{ $r['reparatie'] }} uit reparatie @endif</span>
+                        </div>
+                        <div class="wb-voortgangcel">
+                            @if($r['werkplaats'] <= 12)
+                                <span class="wb-pips" aria-label="{{ $r['nagekeken'] }} van {{ $r['werkplaats'] }} nagekeken">
                                     @for($i = 0; $i < $r['werkplaats']; $i++)
                                         <span class="wb-pip {{ $i < $r['nagekeken'] ? 'k' : '' }} {{ $i >= $r['onderhoud'] ? 'r' : '' }}"></span>
                                     @endfor
-                                </div>
+                                </span>
                             @else
-                                <div class="wb-voortgang"><span style="width: {{ round(100 * $r['nagekeken'] / max(1, $r['werkplaats'])) }}%"></span></div>
+                                <span class="wb-voortgang"><span style="width: {{ round(100 * $r['nagekeken'] / max(1, $r['werkplaats'])) }}%"></span></span>
                             @endif
+                            <span class="tal">{{ $r['nagekeken'] }}/{{ $r['werkplaats'] }}</span>
                         </div>
-                        <div class="wb-zeven" title="Totaal na te kijken van deze subgroep voor alle orders t/m 7 dagen (achterstallig telt mee)">
-                            <div class="n">{{ $r['zeven_dagen'] }}</div><div class="t">7 dagen</div>
-                        </div>
+                        <div class="wb-zeven"><span class="n">{{ $r['zeven_dagen'] ?: '—' }}</span></div>
                         <div class="wb-wie">
                             @if(!$tv && $magToewijzen && $r['status'] !== 'klaar')
                                 <form method="post" action="{{ route('werkplaats.toewijzen') }}" class="m-0">
@@ -75,7 +73,7 @@
                         </div>
                     </div>
                 @endforeach
-            </article>
+            </div>
         @endforeach
     </div>
 </section>

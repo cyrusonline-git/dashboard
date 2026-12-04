@@ -35,7 +35,7 @@ class Werkplaatsbord
     /** CORE-data namens de ingelogde gebruiker; de laatste goede versie wordt bewaard voor het TV-scherm. */
     public function ruwVoorGebruiker(): ?array
     {
-        $data = $this->core->api('/api/voorraad/werkplaats', ['depot' => self::depot(), 'horizon' => self::horizon()], 60);
+        $data = $this->core->api('/api/voorraad/werkplaats', ['depot' => self::depot(), 'horizon' => self::horizon(), 'offertes' => 0], 60);
         if (is_array($data) && array_key_exists('contracten', $data)) {
             Cache::put($this->cacheSleutel(), $data + ['_opgehaald' => now()->toDateTimeString()], now()->addDays(2));
 
@@ -50,7 +50,7 @@ class Werkplaatsbord
     {
         $vers = Cache::remember($this->cacheSleutel().':intern', 60, function () {
             try {
-                $r = Http::timeout(25)->acceptJson()->get(config('core.url').'/api/internal/werkplaats', ['depot' => self::depot(), 'horizon' => self::horizon()]);
+                $r = Http::timeout(25)->acceptJson()->get(config('core.url').'/api/internal/werkplaats', ['depot' => self::depot(), 'horizon' => self::horizon(), 'offertes' => 0]);
 
                 return $r->ok() && is_array($r->json('contracten')) ? $r->json() : ['__leeg' => true];
             } catch (\Throwable $e) {
@@ -68,7 +68,7 @@ class Werkplaatsbord
 
     private function cacheSleutel(): string
     {
-        return 'werkplaatsbord:'.self::depot().':'.self::horizon();
+        return 'werkplaatsbord:v2:'.self::depot().':'.self::horizon();   // v2: zonder offertes (Wim 04-12-2026)
     }
 
     /** Het bord: contracten met hun werkplaatsregels, totalen per subgroep en kerncijfers. */

@@ -25,7 +25,8 @@
         body.vol .wb-vol { opacity: 0; pointer-events: none; }
         #wbBord { flex: 1; min-height: 0; display: flex; flex-direction: column; }
         #wbBord > section { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-        #wbBord .wb-contracten { flex: 1; min-height: 0; overflow: hidden; align-content: start; }
+        #wbBord .wb-lijst { flex: 1; min-height: 0; overflow: hidden; }
+        #wbBord .wb-lijstkop { position: sticky; top: 0; z-index: 2; background: var(--wb-vlak); }
         .wb-fout { position: fixed; right: 1em; bottom: .8em; font-size: .8em; color: var(--wb-oranje); display: none; }
     </style>
 </head>

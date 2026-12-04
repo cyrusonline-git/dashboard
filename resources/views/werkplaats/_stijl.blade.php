@@ -36,6 +36,38 @@
     .wb-kolomkop span { color: var(--wb-tekst-2); font-size: .85em; }
     .wb-contracten { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24em), 1fr)); gap: .75em; }
 
+    /* Lijst: per contract een kop, daaronder één regel per subgroep (Wim 04-12-2026: regels i.p.v. kaarten) */
+    .wb-lijst { background: var(--wb-vlak); border-radius: 1.1em; box-shadow: 0 1px 2px rgba(0,0,0,.04); overflow: hidden; }
+    .wb-lijstkop, .wb-rij { display: grid; grid-template-columns: 4.2em minmax(0, 1fr) 11em 5.5em 13em; align-items: center; gap: 1em; padding: 0 1.2em; }
+    .wb-lijstkop > span { font-size: .72em; }
+    .wb-lijstkop { font-weight: 600; color: var(--wb-tekst-3); text-transform: uppercase; letter-spacing: .04em; padding-top: .8em; padding-bottom: .6em; border-bottom: 1px solid var(--wb-lijn); }
+    .wb-lijstkop span:first-child, .wb-lijstkop span:nth-child(4) { text-align: center; } .wb-lijstkop span:last-child { text-align: right; }
+    .wb-groep { position: relative; }
+    .wb-groep + .wb-groep { border-top: 1px solid var(--wb-lijn); }
+    .wb-groep::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: .3em; background: var(--wb-grijs-bg); }
+    .wb-groep.te_laat::before { background: var(--wb-rood); } .wb-groep.nu::before { background: var(--wb-oranje); } .wb-groep.binnenkort::before { background: #ffcc00; } .wb-groep.klaar::before { background: var(--wb-groen); }
+    .wb-groep.klaar { opacity: .6; }
+    .wb-groepkop { display: flex; align-items: baseline; gap: .7em; padding: .75em 1.2em .35em; background: var(--wb-vlak-2); }
+    .wb-groepkop .wb-datum { font-size: 1.15em; }
+    .wb-groepkop .wb-wanneer { margin-left: 0; vertical-align: 0; }
+    .wb-groepkop .wb-klant { font-weight: 600; color: var(--wb-tekst); font-size: .95em; max-width: none; flex: 1; min-width: 0; }
+    .wb-groepkop .wb-contractnr { font-size: .8em; }
+    .wb-groepteller { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .wb-groepteller small { color: var(--wb-tekst-3); font-weight: 600; font-size: .75em; }
+    .wb-rij { padding-top: .5em; padding-bottom: .5em; position: relative; }
+    .wb-rij + .wb-rij::before { content: ""; position: absolute; top: 0; left: 6.4em; right: 1.2em; height: 1px; background: var(--wb-lijn); transform: scaleY(.5); }
+    .wb-rij.klaar { opacity: .55; }
+    .wb-rij .wb-aantal { text-align: center; }
+    .wb-rij .wb-wat { display: flex; align-items: baseline; gap: .6em; min-width: 0; }
+    .wb-rij .wb-wat .naam { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .wb-rij .wb-wat .code { font-size: .78em; color: var(--wb-tekst-3); white-space: nowrap; flex-shrink: 0; }
+    .wb-voortgangcel { display: flex; align-items: center; gap: .6em; }
+    .wb-voortgangcel .wb-pips { margin: 0; flex-wrap: nowrap; }
+    .wb-voortgangcel .wb-voortgang { flex: 1; margin: 0; display: block; }
+    .wb-voortgangcel .tal { font-size: .8em; color: var(--wb-tekst-2); font-variant-numeric: tabular-nums; margin-left: auto; }
+    .wb-rij .wb-zeven { background: none; padding: 0; min-width: 0; }
+    @media (max-width: 900px) { .wb-lijstkop { display: none; } .wb-rij { grid-template-columns: 3em minmax(0, 1fr) auto; } .wb-rij .wb-voortgangcel, .wb-rij .wb-zeven { display: none; } .wb-groepkop { flex-wrap: wrap; } }
+
     /* Contractkaart */
     .wb-kaart { background: var(--wb-vlak); border-radius: 1.1em; padding: .9em 1em .6em; box-shadow: 0 1px 2px rgba(0,0,0,.04); position: relative; overflow: hidden; }
     .wb-kaart::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: .3em; background: var(--wb-grijs-bg); }
