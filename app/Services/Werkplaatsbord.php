@@ -50,7 +50,7 @@ class Werkplaatsbord
     {
         $vers = Cache::remember($this->cacheSleutel().':intern', 60, function () {
             try {
-                $r = Http::timeout(25)->acceptJson()->get(config('core.url').'/api/internal/werkplaats', ['depot' => self::depot(), 'horizon' => self::horizon(), 'offertes' => 0]);
+                $r = Http::timeout(25)->acceptJson()->withHeaders(\App\Support\CoreIntern::headers())->get(config('core.url').'/api/internal/werkplaats', ['depot' => self::depot(), 'horizon' => self::horizon(), 'offertes' => 0]);
 
                 return $r->ok() && is_array($r->json('contracten')) ? $r->json() : ['__leeg' => true];
             } catch (\Throwable $e) {
