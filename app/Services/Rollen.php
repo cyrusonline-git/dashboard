@@ -62,8 +62,9 @@ class Rollen
     }
 
     /**
-     * Alleen een werkplaatsrol (monteur = werkplaats, werkplaatschef) en verder niets: dan ziet iemand alleen het
-     * werkplaatsbord en Mijn werk, geen voorraad, vloot, planning of cijfers (Wim 04-12-2026).
+     * Alleen de monteursrol (werkplaats) en verder niets: dan ziet iemand alleen het werkplaatsbord en Mijn werk,
+     * geen voorraad, vloot, planning of cijfers (Wim 04-12-2026). De werkplaatschef valt hier sinds 09-12-2026 NIET meer
+     * onder: die ziet ook de voorraadcheck, stockplanner en vlootmeters (Wim: Erik van Bregt, werkplaatschef 759).
      */
     public static function alleenWerkplaats(): bool
     {
@@ -72,7 +73,7 @@ class Rollen
         }
         $mijn = array_values(array_filter((array) session('rollen', [])));
 
-        return $mijn !== [] && ! array_diff($mijn, ['werkplaats', 'werkplaatschef']);
+        return $mijn !== [] && ! array_diff($mijn, ['werkplaats']);
     }
 
     /** Werkplaatsbord bekijken (Wim 04-12-2026). */

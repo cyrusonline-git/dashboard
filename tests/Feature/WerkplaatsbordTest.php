@@ -103,10 +103,14 @@ class WerkplaatsbordTest extends TestCase
         $this->get('/werkplaats')->assertOk()->assertDontSee('Stockplanner');
     }
 
-    public function test_werkplaatschef_komt_op_het_bord(): void
+    /** Sinds 09-12-2026: de werkplaatschef ziet ook voorraadcheck en stockplanner; alleen de monteur blijft beperkt. */
+    public function test_werkplaatschef_ziet_ook_de_voorraadcheck(): void
     {
         $this->alsRol(['werkplaatschef'], 20, 'Chef');
-        $this->get('/vloot')->assertRedirect(route('werkplaats.bord'));
+        $this->get('/werkplaats')->assertOk()->assertSee('Voorraadcheck')->assertSee('Stockplanner');
+        $this->flushSession();
+        $this->alsRol(['werkplaats'], 21, 'Monteur');
+        $this->get('/vloot')->assertRedirect(route('werkplaats.mijn'));
     }
 
     public function test_binnendienst_met_werkplaats_houdt_alles(): void
