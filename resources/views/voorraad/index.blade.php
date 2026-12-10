@@ -6,7 +6,7 @@
 <div class="page-header">
     <div>
         <h1>Voorraadcheck</h1>
-        <p>Vul een contract-, offerte- of projectnummer in. Je ziet direct wat nog niet toegekend is, wat we zelf beschikbaar hebben en bij welk collega-depot de rest staat. Daar kun je het met één klik aanvragen.</p>
+        <p>Vul een contract-, offerte-, project- of klantnummer in. Je ziet direct wat nog niet toegekend is, wat we zelf beschikbaar hebben en bij welk collega-depot de rest staat. Daar kun je het met één klik aanvragen.</p>
     </div>
 </div>
 @include('partials.stand', ['uploads' => $uploads, 'soorten' => ['contract_items', 'planning_regels', 'vloot', 'planning']])
@@ -14,7 +14,7 @@
 <form method="get" action="{{ route('voorraad') }}" class="card mb-3">
     <div class="card-body d-flex flex-wrap gap-2 align-items-center">
         <i class="bi bi-search text-boels fs-4"></i>
-        <input type="text" name="nr" class="form-control form-control-lg" style="max-width:340px" placeholder="Contract- of projectnummer, bv. 7590019111" inputmode="numeric" autofocus>
+        <input type="text" name="nr" class="form-control form-control-lg" style="max-width:340px" placeholder="Contract-, project- of klantnummer, bv. 7590019111" inputmode="numeric" autofocus>
         <button class="btn btn-boels btn-lg">Check voorraad</button>
         @if($openAanvragen)<a href="{{ route('voorraad.aanvragen', ['status' => 'verzonden']) }}" class="ms-auto small"><span class="badge bg-warning text-dark">{{ $openAanvragen }}</span> aanvragen wachten op reactie</a>@endif
     </div>

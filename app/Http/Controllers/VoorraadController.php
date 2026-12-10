@@ -20,6 +20,11 @@ class VoorraadController extends Controller
     {
         abort_unless(Rollen::magVoorraad(), 403);
         if ($nr = preg_replace('/\D/', '', (string) $request->input('nr'))) {
+            // Contract-/offerte-/projectnummers hebben 10 cijfers; korter = klantnummer (Wim 10-12-2026)
+            if (strlen($nr) < 9) {
+                return $this->klant($nr, $core);
+            }
+
             return redirect()->route('voorraad.show', $nr);
         }
         $mijn = $request->boolean('mijn');
@@ -40,6 +45,22 @@ class VoorraadController extends Controller
             'aanvragen' => $aanvragen,
             'openAanvragen' => Aanvraag::whereIn('status', Aanvraag::WACHT)->count(),
             'uploads' => $core->api('/api/sap/uploads', [], 120) ?? [],
+        ]);
+    }
+
+    /** Klantnummer: alle contracten/offertes van die klant met niet-toegekende regels, per project, met het materieel. */
+    private function klant(string $klant, CoreSso $core)
+    {
+        $res = $core->api('/api/voorraad/contracten', ['klant' => $klant], 60);
+        $lijst = collect($res['data'] ?? []);
+        $groepen = $lijst->groupBy(fn ($c) => $c['project_number'] ?: '')->sortKeys();
+
+        return view('voorraad.klant', [
+            'klant' => $klant,
+            'naam' => $lijst->pluck('customer_name')->filter()->first(),
+            'groepen' => $groepen,
+            'totaal' => ['contracten' => $lijst->count(), 'stuks' => (int) $lijst->sum('stuks'), 'regels' => (int) $lijst->sum('regels')],
+            'coreFout' => $res === null,
         ]);
     }
 
