@@ -28,7 +28,7 @@
     $tegels = [
         ['Bezetting', ($stand['bezetting'] ?? 0).'%', 'bi-speedometer2', '#FF6600', number_format($stand['totaal'] ?? 0, 0, ',', '.').' machines'],
         ['Verhuurd', $t['verhuurd'] ?? 0, 'bi-truck', '#2e7d32', null],
-        ['Beschikbaar', $t['beschikbaar'] ?? 0, 'bi-check2-circle', '#1976d2', null],
+        ['Beschikbaar', $t['beschikbaar'] ?? 0, 'bi-check2-circle', '#1976d2', ($t['gekoppeld'] ?? 0) ? '+ '.number_format($t['gekoppeld'], 0, ',', '.').' al aan contract' : null],
         ['In onderhoud', $t['onderhoud'] ?? 0, 'bi-wrench', '#ef6c00', null],
         ['In reparatie', $t['reparatie'] ?? 0, 'bi-tools', '#c62828', null],
         ['Onderweg', $t['onderweg'] ?? 0, 'bi-arrow-left-right', '#00897b', ($t['overig'] ?? 0) ? ($t['overig'].' overig') : null],
@@ -62,14 +62,14 @@
                 <td><strong>{{ $d['depot'] }}</strong> {{ $d['naam'] ?? '' }}@if(!$d['naam'])<span class="small text-muted">(naam niet in CORE)</span>@endif</td>
                 <td class="text-end">{{ number_format($d['totaal'], 0, ',', '.') }}</td>
                 <td>
-                    <div class="progress" style="height:12px" title="verhuurd {{ $s['verhuurd'] }} · beschikbaar {{ $s['beschikbaar'] }} · onderhoud {{ $s['onderhoud'] }} · reparatie {{ $s['reparatie'] }} · onderweg {{ $s['onderweg'] }}">
-                        @foreach(['verhuurd' => '#2e7d32', 'beschikbaar' => '#1976d2', 'onderhoud' => '#ef6c00', 'reparatie' => '#c62828', 'onderweg' => '#00897b', 'overig' => '#9e9e9e'] as $k => $kl)
-                            <div class="progress-bar" style="width:{{ $d['totaal'] ? 100 * $s[$k] / $d['totaal'] : 0 }}%;background:{{ $kl }}"></div>
+                    <div class="progress" style="height:12px" title="verhuurd {{ $s['verhuurd'] }} · beschikbaar {{ $s['beschikbaar'] }}{{ !empty($s['gekoppeld']) ? ' (+ '.$s['gekoppeld'].' al aan contract)' : '' }} · onderhoud {{ $s['onderhoud'] }} · reparatie {{ $s['reparatie'] }} · onderweg {{ $s['onderweg'] }}">
+                        @foreach(['verhuurd' => '#2e7d32', 'gekoppeld' => '#7cb342', 'beschikbaar' => '#1976d2', 'onderhoud' => '#ef6c00', 'reparatie' => '#c62828', 'onderweg' => '#00897b', 'overig' => '#9e9e9e'] as $k => $kl)
+                            <div class="progress-bar" style="width:{{ $d['totaal'] ? 100 * ($s[$k] ?? 0) / $d['totaal'] : 0 }}%;background:{{ $kl }}"></div>
                         @endforeach
                     </div>
                 </td>
                 <td class="text-end fw-semibold">{{ $d['bezetting'] }}%</td>
-                <td class="text-end">{{ $s['beschikbaar'] }}</td>
+                <td class="text-end">{{ $s['beschikbaar'] }}@if(!empty($s['gekoppeld']))<div class="small text-muted" title="Staan in de export op Beschikbaar maar hangen al aan een contract">+{{ $s['gekoppeld'] }} contract</div>@endif</td>
                 <td class="text-end">{{ $s['onderhoud'] }}</td>
                 <td class="text-end">{{ $s['reparatie'] }}</td>
                 <td class="text-end">{{ $s['onderweg'] }}</td>
@@ -88,7 +88,7 @@
     <div class="card-header d-flex justify-content-between"><span>Subgroep <code>{{ $detail['subgroep'] }}</code> {{ $detail['omschrijving'] }}: waar staat hij?</span><a href="{{ request()->fullUrlWithQuery(['subgroep' => null]) }}" class="small">sluiten</a></div>
     <div class="table-responsive"><table class="table table-sm mb-0">
         <thead><tr><th>Depot</th><th class="text-end">Beschikbaar</th><th class="text-end">Verhuurd</th><th class="text-end">Onderhoud</th><th class="text-end">Reparatie</th><th class="text-end">Onderweg</th><th class="text-end">Totaal</th></tr></thead>
-        <tbody>@foreach($detail['depots'] as $d)<tr><td>{{ $d['depot'] }} {{ $d['naam'] }}</td><td class="text-end fw-semibold text-primary">{{ $d['beschikbaar'] }}</td><td class="text-end">{{ $d['verhuurd'] }}</td><td class="text-end">{{ $d['onderhoud'] }}</td><td class="text-end">{{ $d['reparatie'] }}</td><td class="text-end">{{ $d['onderweg'] }}</td><td class="text-end">{{ $d['totaal'] }}</td></tr>@endforeach</tbody>
+        <tbody>@foreach($detail['depots'] as $d)<tr><td>{{ $d['depot'] }} {{ $d['naam'] }}</td><td class="text-end fw-semibold text-primary">{{ $d['beschikbaar'] }}@if(!empty($d['gekoppeld']))<div class="small text-muted fw-normal">+{{ $d['gekoppeld'] }} al aan contract</div>@endif</td><td class="text-end">{{ $d['verhuurd'] }}</td><td class="text-end">{{ $d['onderhoud'] }}</td><td class="text-end">{{ $d['reparatie'] }}</td><td class="text-end">{{ $d['onderweg'] }}</td><td class="text-end">{{ $d['totaal'] }}</td></tr>@endforeach</tbody>
     </table></div>
 </div>
 @endif
