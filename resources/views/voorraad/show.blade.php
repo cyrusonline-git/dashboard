@@ -194,10 +194,10 @@
                             <span class="fw-semibold {{ $r['eigen']['beschikbaar'] - $r['eigen']['gereserveerd'] > 0 ? 'text-success' : 'text-muted' }}">{{ max(0, $r['eigen']['beschikbaar'] - $r['eigen']['gereserveerd']) }} vrij</span>
                             <span class="text-muted">van {{ $r['eigen']['beschikbaar'] }} beschikbaar</span>
                             @if($r['eigen']['gereserveerd'])
-                                <span class="text-muted" title="{{ collect($r['reserveringen'])->map(fn($x) => $x['contract_number'].($x['offerte'] ? ' (offerte)' : '').(!empty($x['toegekend']) ? ' (toegekend)' : '').' '.$x['klant'].': '.$x['aantal'].' st op '.dmy($x['datum']))->implode("\n") }}" style="cursor:help;border-bottom:1px dotted">· {{ $r['eigen']['gereserveerd'] }} gereserveerd</span>
-                                @php($toegekend = collect($r['reserveringen'])->where('toegekend', true)->sum('aantal'))
-                                @if($toegekend)<div class="text-muted">waarvan {{ $toegekend }} al toegekend aan andere contracten</div>@endif
+                                <span class="text-muted" title="{{ collect($r['reserveringen'])->map(fn($x) => $x['contract_number'].($x['offerte'] ? ' (offerte)' : '').' '.$x['klant'].': '.$x['aantal'].' st op '.dmy($x['datum']))->implode("\n") }}" style="cursor:help;border-bottom:1px dotted">· {{ $r['eigen']['gereserveerd'] }} gereserveerd</span>
+
                             @endif
+                            @if(!empty($r['eigen']['vast_contract']))<div class="text-muted" title="Staan in de vlootexport op Beschikbaar, maar hangen al als machinenummer aan een ander contract (gepickt/toegewezen, nog niet geleverd)">+ {{ $r['eigen']['vast_contract'] }} al aan een ander contract gekoppeld</div>@endif
                             @if($r['eigen']['onderhoud'])<div class="text-muted">{{ $r['eigen']['onderhoud'] }} in onderhoud</div>@endif
                             @if($r['eigen']['onderweg'])<div class="text-muted">{{ $r['eigen']['onderweg'] }} onderweg</div>@endif
                         </td>
