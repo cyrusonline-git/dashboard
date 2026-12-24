@@ -61,7 +61,6 @@
                         <span class="pl-pick {{ $order['pick_status'] }}"><span class="waarde">{{ $order['picked'] }}</span><span class="rust"> / {{ $order['total'] }} gepickt</span><span class="balk d-block"><span style="width:{{ $pct }}%"></span></span></span>
                     @endif
                 </span></div>
-                <div class="regel"><span class="lbl">Status Smartview</span><span class="val">{{ $order['contract_status'] ?? '—' }}{{ $order['offerte_status'] ? ' · offerte: '.$order['offerte_status'] : '' }}</span></div>
                 <div class="regel"><span class="lbl">Type</span><span class="val">{{ $order['type_raw'] ?? '—' }}</span></div>
                 <div class="regel"><span class="lbl">Referentie</span><span class="val">{{ $order['reference'] ?? '—' }}
                     @if(!empty($order['referentie_ontbreekt']))
@@ -76,7 +75,15 @@
                 </span></div>
                 <div class="regel"><span class="lbl">Verhuurdatum</span><span class="val">{{ $order['hire_start_date'] ? dmy($order['hire_start_date']) : '—' }} <span class="bijzin">start huur</span>{!! !empty($order['hire_end_date']) ? '<div class="bijzin">t/m '.e(dmy($order['hire_end_date'])).'</div>' : '' !!}</span></div>
                 <div class="regel"><span class="lbl">Aflevering</span><span class="val">{{ $order['delivery_name'] ?? '' }}<div class="bijzin">{{ trim(($order['street'] ?? '').' '.($order['city'] ?? '')) }}</div></span></div>
-                <div class="regel"><span class="lbl">Besteld door</span><span class="val">{{ $order['ordered_by'] ?? '—' }}</span></div>
+                <div class="regel"><span class="lbl">Besteld door</span><span class="val">{{ $order['ordered_by'] ?? '—' }}
+                    {{-- Contact besteller uit de 8.A (Wim 24-12-2026) --}}
+                    @foreach(array_unique(array_filter([$order['besteller_mobiel'] ?? null, $order['besteller_telefoon'] ?? null])) as $tel)
+                        <div class="bijzin"><i class="bi bi-telephone"></i> <a href="tel:{{ preg_replace('/[^0-9+]/', '', $tel) }}">{{ $tel }}</a></div>
+                    @endforeach
+                    @if(!empty($order['besteller_email']))
+                        <div class="bijzin"><i class="bi bi-envelope"></i> <a href="mailto:{{ $order['besteller_email'] }}">{{ $order['besteller_email'] }}</a></div>
+                    @endif
+                </span></div>
                 <div class="regel"><span class="lbl">Memo</span><span class="val">{{ $order['memo'] ?? '—' }}</span></div>
                 <div class="regel"><span class="lbl">PickUpInfo</span><span class="val">
                     @if(!empty($order['niet_op_scanner']))
@@ -85,7 +92,6 @@
                         {{ $order['pick_up_info'] ?: '—' }}
                     @endif
                 </span></div>
-                <div class="regel"><span class="lbl">Bron</span><span class="val">{{ ['beide' => '8.7 + 3.4', 'planning' => 'alleen 8.7', 'reserveringen' => 'alleen 3.4'][$order['bron']] ?? $order['bron'] }}</span></div>
             </div>
 
             @if(\App\Services\Rollen::magNotitie())
