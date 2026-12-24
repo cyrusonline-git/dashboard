@@ -23,7 +23,9 @@ foreach ([__DIR__ . '/../laravel_app/.env', __DIR__ . '/../.env'] as $envFile) {
         break;
     }
 }
-if ($secret === null || ! hash_equals($secret, (string) ($_GET['k'] ?? ''))) {
+// Sleutel bij voorkeur als header X-Deploy-Key (Wim 24-12-2026: nooit in de URL); ?k= blijft werken voor de browser
+$aangeboden = (string) ($_SERVER['HTTP_X_DEPLOY_KEY'] ?? ($_GET['k'] ?? ''));
+if ($secret === null || ! hash_equals($secret, $aangeboden)) {
     http_response_code(403);
     exit('forbidden');
 }
